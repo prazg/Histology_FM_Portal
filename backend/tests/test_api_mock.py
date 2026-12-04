@@ -189,10 +189,41 @@ def test_setup_wizard_api():
     server.settings.setup_enabled = True                                # restore for other tests
 
 
+def test_qupath_bridge_workflow():
+    qp = client.get("/api/qupath/models").json()
+    assert qp["mock"] is True and len(qp["models"]) >= 12
+    ids = {m["id"] for m in qp["models"]}
+    assert {"cellvit_pp_uni", "hover_next", "nulite", "hover_net", "instanseg_he", "cuca", "seg:hest"}.issubset(ids)
+    assert all(m["ready"] for m in qp["models"])
+
+    # Simulate QuPath cropping two 256×256 20x tiles from a 40x WSI (2.0 level-0 px per tile px) at (42500, 31200)
+    origins = [[42500.0, 31200.0, 2.0, 2.0], [43012.0, 31200.0, 2.0, 2.0]]
+    job = submit("cellvit_pp_uni", "cell_tiles", tiles=2, params={"tile_origins": origins, "mpp": 0.25})
+    check_result(job)
+    gj = client.get(f"/api/jobs/{job['id']}/files/cells.geojson").json()
+    assert gj["type"] == "FeatureCollection" and len(gj["features"]) >= 2
+    for feat in gj["features"]:
+        t_idx = feat["properties"]["measurements"]["Tile index"]
+        ox, oy, sx, sy = origins[t_idx]
+        ring = feat["geometry"]["coordinates"][0]
+        assert ring[0] == ring[-1] and len(ring) >= 4
+        for x, y in ring:
+            assert ox - 30.0 <= x <= ox + 256.0 * sx + 30.0, (t_idx, x, ox)
+            assert oy - 30.0 <= y <= oy + 256.0 * sy + 30.0, (t_idx, y, oy)
+    csv_txt = client.get(f"/api/jobs/{job['id']}/files/cells.csv").text
+    assert "x_level0_px,y_level0_px" in csv_txt.splitlines()[0]
+
+    groovy_path = server.REGISTRY_PATH.parent / "install" / "qupath_bridge.groovy"
+    assert groovy_path.is_file()
+    gtxt = groovy_path.read_text(encoding="utf-8")
+    assert "/api/qupath/models" in gtxt and "tile_origins" in gtxt and "PathIO.readObjects" in gtxt
+
+
 if __name__ == "__main__":
     test_setup_wizard_api()
     test_hardware_weights_perf()
     test_health_and_models()
+    test_qupath_bridge_workflow()
     test_all_models_all_tasks()
     test_rejects_bad_requests()
     print("OK")

@@ -339,13 +339,30 @@ def run_cell_tiles(ctx) -> dict:
     all_geo_cells: List[dict] = []
     csv_rows: List[list] = []
 
+    raw_origins = ctx.params.get("tile_origins")
+    has_origins = isinstance(raw_origins, list) and len(raw_origins) == len(imgs)
+
     for i, (nm, im, cells) in enumerate(zip(names, imgs, per_tile)):
+        ox, oy, sx, sy = 0.0, 0.0, 1.0, 1.0
+        if has_origins and isinstance(raw_origins[i], (list, tuple)) and len(raw_origins[i]) >= 2:
+            ox, oy = float(raw_origins[i][0]), float(raw_origins[i][1])
+            if len(raw_origins[i]) >= 4:
+                sx, sy = float(raw_origins[i][2]), float(raw_origins[i][3])
+            elif len(raw_origins[i]) == 3:
+                sx = sy = float(raw_origins[i][2])
         for c in cells:
             counts[i, c["cls"]] += 1
-            csv_rows.append([nm, round(c["x"], 2), round(c["y"], 2), classes[c["cls"]], c["prob"]])
-            c_copy = dict(c)
-            c_copy["tile_idx"] = i
-            all_geo_cells.append(c_copy)
+            wx = round(ox + c["x"] * sx, 2)
+            wy = round(oy + c["y"] * sy, 2)
+            csv_rows.append([nm, round(c["x"], 2), round(c["y"], 2), wx, wy, classes[c["cls"]], c["prob"]])
+            all_geo_cells.append({
+                "x": wx,
+                "y": wy,
+                "cls": c["cls"],
+                "prob": c["prob"],
+                "tile_idx": i,
+                "contour": [[round(ox + pt[0] * sx, 2), round(oy + pt[1] * sy, 2)] for pt in c["contour"]],
+            })
         ov = _draw_overlay(im, cells, size=240)
         ov_fn = f"cell_overlay_{i:04d}.jpg"
         ov.save(ctx.out_path(ov_fn), quality=88)
@@ -360,9 +377,9 @@ def run_cell_tiles(ctx) -> dict:
 
     with open(ctx.out_path("cells.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["tile", "x_px", "y_px", "cell_type", "probability"])
+        w.writerow(["tile", "x_px", "y_px", "x_level0_px", "y_level0_px", "cell_type", "probability"])
         w.writerows(csv_rows)
-    ctx.register("cells.csv", "Per-cell centroids, predicted cell type & probability (CSV)")
+    ctx.register("cells.csv", "Per-cell centroids, level-0 coordinates, cell type & probability (CSV)")
 
     with open(ctx.out_path("tile_cell_counts.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)

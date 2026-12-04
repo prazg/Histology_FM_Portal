@@ -123,6 +123,35 @@ def models():
     return {m_id: runner_status(m, settings) for m_id, m in MODELS.items()}
 
 
+@app.get("/api/qupath/models", dependencies=[Depends(require_key)])
+def qupath_models():
+    """Metadata + live server readiness for GeoJSON-producing cell-phenotyping and tissue segmentation models."""
+    items = []
+    for m in registry["models"]:
+        if m.get("category") not in ("cell", "seg") or not m.get("runner"):
+            continue
+        st = runner_status(m, settings)
+        items.append({
+            "id": m["id"],
+            "name": m["name"],
+            "category": m["category"],
+            "tasks": m.get("tasks", []),
+            "patch_size": m.get("patch_size") or 256,
+            "mag": m.get("mag") or 20,
+            "cell_classes": m.get("cell_classes") or [],
+            "licence": m.get("licence"),
+            "ready": st["ready"],
+            "reason": st["reason"],
+        })
+    return {
+        "version": VERSION,
+        "mock": settings.mock,
+        "device": settings.resolved_device(),
+        "wsi_roots": [str(p) for p in settings.allowed_wsi_roots],
+        "models": items,
+    }
+
+
 def _safe_wsi_path(p: str) -> Path:
     path = Path(p).expanduser().resolve()
     if not settings.allowed_wsi_roots:

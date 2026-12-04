@@ -96,6 +96,7 @@ In the portal, go to **Connect**, enter your portal key, click **Connect**, then
 2. Edit the `CHANGE_ME` lines in `backend/hpc/serve_slurm.sbatch`: the partition, the GPU request syntax, and the line that loads your environment.
 3. Submit it: `sbatch hpc/serve_slurm.sbatch`. The script won't start without a `portal_key`, because compute nodes are shared.
 4. Open the job's log file. It prints a line like `ssh -N -L 8000:<node>:8000 you@LOGIN`. Run that on your laptop, then connect the portal to `http://127.0.0.1:8000`.
+5. **Using QuPath with the SSH tunnel:** Download `qupath_bridge.groovy` from **Connect → QuPath + SSH GPU bridge** (or `docs/install/qupath_bridge.groovy`), drag it into QuPath (`Automate → Script editor`), and click **Run**. Point it at `http://127.0.0.1:8000` with your `portal_key` to run CellViT++, HoVer-NeXt, NuLite, HoVer-Net, InstanSeg, CUCA, or HEST/GrandQC/TiSAM on either selected QuPath ROIs (cropped locally & sent over SSH) or server-side WSI paths.
 
 Guided setup is deliberately unavailable on clusters: it only accepts requests from the machine the server runs on.
 

@@ -68,6 +68,23 @@ In the portal, open **Connect → My server**, enter `http://127.0.0.1:8000` and
 
 **Remote GPU (HPC node or cloud):** forward the port with `ssh -L 8000:127.0.0.1:8000 <gpu-node>` and keep the URL as `http://127.0.0.1:8000`. Alternatively, put the server behind an HTTPS tunnel. A page served over HTTPS (GitHub Pages) can call `http://127.0.0.1`, but not plain-HTTP remote hosts. Chromium may ask you once for permission to reach the local network. The server sends `Access-Control-Allow-Private-Network: true` for browsers that check that header.
 
+### 3. Run models directly from QuPath over SSH (`qupath_bridge.groovy`)
+`docs/install/qupath_bridge.groovy` (also downloadable from **Connect → QuPath + SSH GPU bridge** or any cell/segmentation model drawer) connects desktop **QuPath 0.5–0.7** directly to your local or SSH-tunneled backend using only built-in JDK HTTP + `PathIO` APIs (zero extra JARs):
+
+```bash
+# 1. Start backend on your GPU workstation or Slurm node, then forward port 8000 to your laptop:
+ssh -N -L 8000:127.0.0.1:8000 user@gpu-node
+```
+2. Open a slide in QuPath, drag `docs/install/qupath_bridge.groovy` into **Automate → Script editor**, and click **Run**:
+   - **Selected ROI mode (works on local laptop slides):** crops magnification-matched tiles (`20x` / `40x`) inside your drawn QuPath annotation(s), uploads them over the SSH tunnel, runs `CellViT++`, `HoVer-NeXt`, `NuLite-H`, `HoVer-Net`, `StarDist`, `InstanSeg`, or `CUCA`, reprojects every cell polygon to exact level-0 slide coordinates (`tile_origins`), filters to freehand ROI boundaries, and attaches classified `PathCellObject` detections to your annotations.
+   - **Whole-slide server mode (0 MB upload):** sends a server-side `wsi_path` (inside `allowed_wsi_roots`) for full-slide cell phenotyping (`cell_wsi`) or tissue/organ segmentation (`HEST`, `GrandQC`, `TiSAM MegaMouse`).
+   - **Headless CLI batch mode:**
+     ```bash
+     QuPath script -p project.qpproj docs/install/qupath_bridge.groovy \
+       -Dportal.headless=true -Dportal.url=http://127.0.0.1:8000 \
+       -Dportal.key=YOUR_KEY -Dportal.model=cellvit_pp_uni -Dportal.scope=roi_all
+     ```
+
 ## Hardware advice
 - **The server's hardware is what counts**, because that's where models run. `/api/health` reports CPU cores, RAM, every CUDA GPU (name, total and free memory), the PyTorch version and CUDA build, and Apple MPS. It also flags the commonest silent problem: an NVIDIA GPU is installed but PyTorch is a CPU-only build, so the GPU sits idle.
 - **When no server is connected**, the page reads this computer's hardware through the browser: CPU threads, approximate memory, and the GPU name (via WebGL/WebGPU). Browsers cannot see GPU memory or CUDA, so this advice is worded as a hint ("an NVIDIA GPU is visible — run the server here").

@@ -135,6 +135,41 @@
     return h("div", { class: "cli-wrap" }, h("pre", { class: "cli", text: code }), btn);
   }
 
+  let _groovyCache = null;
+  async function copyQuPathGroovy(btn) {
+    try {
+      if (!_groovyCache) {
+        const r = await fetch("install/qupath_bridge.groovy", { cache: "no-cache" });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        _groovyCache = await r.text();
+      }
+      copyText(_groovyCache, btn, "QuPath Groovy Bridge (qupath_bridge.groovy)");
+    } catch (e) {
+      openBibModal("QuPath Groovy Bridge", `Download from: ${location.origin}${location.pathname.replace(/index\\.html$/, "")}install/qupath_bridge.groovy\n(${e.message})`, "qupath_bridge.groovy");
+    }
+  }
+
+  function qupathBridgeBlock(compact) {
+    const cpBtn = h("button", { type: "button", class: "btn ghost small", onclick: () => copyQuPathGroovy(cpBtn) }, "Copy Groovy script");
+    const dlLink = h("a", { class: "btn small", href: "install/qupath_bridge.groovy", download: "qupath_bridge.groovy", style: "text-decoration:none" }, "Download qupath_bridge.groovy");
+    const tunnelCmd = `# 1. Forward your remote SSH / Slurm GPU server port to your laptop:\nssh -N -L 8000:127.0.0.1:8000 user@gpu-node\n# 2. Drag qupath_bridge.groovy into QuPath (Automate → Script editor) and click Run`;
+    if (compact) {
+      return h("div", { class: "card small" },
+        h("h3", { text: "Run directly inside QuPath (+ SSH GPU)" }),
+        h("p", { class: "muted", style: "margin-bottom:8px", text: "Select any ROI annotation on your slide (uploads cropped tiles over SSH) or send a server WSI path, and auto-import classified PathCellObject polygons back into QuPath." }),
+        h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px" }, dlLink, cpBtn),
+        cliBlock(tunnelCmd));
+    }
+    return h("div", {},
+      h("h3", { text: "QuPath + SSH GPU bridge" }),
+      h("p", { class: "small muted", text: "Connect desktop QuPath (v0.5–0.7) to your local workstation or an SSH-tunneled HPC GPU node in one click — no custom JARs required." }),
+      h("div", { style: "display:flex;gap:8px;flex-wrap:wrap;margin:10px 0" }, dlLink, cpBtn),
+      cliBlock(tunnelCmd),
+      h("ul", { class: "small", style: "margin-top:10px;padding-left:1.15em" },
+        h("li", {}, h("strong", { text: "Selected ROI mode (laptop slides): " }), "crops magnification-matched tiles inside your drawn QuPath annotation(s), runs CellViT++ / HoVer-NeXt / NuLite / InstanSeg / CUCA on the remote GPU, and reprojects every cell polygon to exact level-0 slide coordinates."),
+        h("li", {}, h("strong", { text: "Whole-slide server mode (0 MB upload): " }), "sends a server ", h("code", { text: "wsi_path" }), " and imports full-slide cell detections or HEST / GrandQC / TiSAM contours.")));
+  }
+
   const escBib = s => String(s || "").replace(/\\?&/g, "\\&").replace(/\\?%/g, "\\%");
   function parseCiteParts(cite, fallbackAuthor, fallbackTitle) {
     const raw = String(cite || "").trim();
@@ -669,6 +704,7 @@
             }, `${ds.name} · ${(S.reg.dataset_cancer_sites && S.reg.dataset_cancer_sites[ds.cancer_site] ? S.reg.dataset_cancer_sites[ds.cancer_site].short + " · " : "")}${(S.reg.dataset_modalities[ds.modality_group] || {}).short || ds.regime}`))));
         })(),
         cli ? h("details", {}, h("summary", { class: "small", text: "Python / CLI quickstart" }), cliBlock(cli)) : null,
+        m.runner && (m.category === "cell" || m.category === "seg") ? qupathBridgeBlock(true) : null,
         h("div", { style: "display:flex;gap:10px;flex-wrap:wrap" },
           m.runner ? h("button", { class: "btn", onclick: () => { d.close(); go("run/" + encodeURIComponent(m.id)); } }, `Run ${m.name}`) : null,
           h("button", { type: "button", class: "btn ghost", "aria-pressed": String(pinned), onclick: () => toggleCompare(m.id) }, pinned ? "✓ Pinned to compare" : "+ Pin to compare"),
@@ -842,6 +878,7 @@
       h("p", { style: "margin:0" }, h("a", { href: m.paper_url, target: "_blank", rel: "noopener", text: m.paper_label || m.paper_url }),
         m.citation ? h("span", { class: "paper-cite", text: m.citation }) : null)));
     if (m.notes) kids.push(h("div", { class: "card small" }, h("h3", { text: "Model notes" }), h("p", { style: "margin:0", text: m.notes })));
+    if (m.runner && (m.category === "cell" || m.category === "seg")) kids.push(qupathBridgeBlock(true));
     if (cli) kids.push(h("div", { class: "card" }, h("h3", { text: "Reproduce outside the portal" }), cliBlock(cli)));
     $("#runAside").replaceChildren(...kids);
   }
@@ -973,7 +1010,7 @@
     $("#serverFields").hidden = activeMode !== "server";
     $("#cUrl").value = S.conn.url; $("#cKey").value = S.conn.key; $("#cHf").value = S.conn.hf;
     $("#cRemember").checked = (() => { try { return !!localStorage.getItem("fm.key"); } catch { return false; } })();
-    renderStatus(); renderLaunch(); renderWeightsCard();
+    renderStatus(); renderLaunch(); renderQuPathCard(); renderWeightsCard();
   }
   document.querySelectorAll("#connForm [name=mode]").forEach(r => r.addEventListener("change", () => { $("#serverFields").hidden = r.value !== "server" || !r.checked; }));
 
@@ -1260,6 +1297,12 @@
             h("li", {}, "Back here: Connect, then Download weights so the first run doesn't wait on downloads."))));
     };
     draw();
+  }
+
+  function renderQuPathCard() {
+    const box = $("#qupathCard");
+    if (!box) return;
+    box.replaceChildren(qupathBridgeBlock(false));
   }
 
   // ── papers & benchmarks ──────────────────────────────────────────────
