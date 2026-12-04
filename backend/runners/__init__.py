@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 
-from . import gigatime, hex, patch, segment, slide, stpath, tox_vlm, zeroshot
+from . import cell, gigatime, hex, patch, segment, slide, stpath, tox_vlm, zeroshot
 
 TASKS = {
     "embed_tiles": lambda ctx: patch.run_embed_tiles(ctx),
@@ -12,6 +12,8 @@ TASKS = {
     "zeroshot_wsi": lambda ctx: zeroshot.run_zeroshot_wsi(ctx),
     "slide_embed": lambda ctx: slide.run_slide_embed(ctx),
     "slide_zeroshot": lambda ctx: slide.run_slide_zeroshot(ctx),
+    "cell_tiles": lambda ctx: cell.run_cell_tiles(ctx),
+    "cell_wsi": lambda ctx: cell.run_cell_wsi(ctx),
     "segment_wsi": lambda ctx: segment.run_segment_wsi(ctx),
     "st_wsi": lambda ctx: stpath.run_st_wsi(ctx),
     "tox_vqa": lambda ctx: tox_vlm.run_tox_vqa(ctx),
@@ -37,10 +39,28 @@ INSTALL_HINT = {
     "open_clip": "open_clip_torch",
     "musk": "MUSK (lilab-stanford/MUSK package)",
     "huggingface_hub": "huggingface_hub",
+    "cellvit": "cellvit (pip install cellvit — TIO-IKIM/CellViT-plus-plus)",
+    "tiatoolbox": "tiatoolbox (pip install tiatoolbox)",
+    "instanseg": "instanseg-torch (pip install instanseg-torch)",
+    "stardist": "stardist (pip install stardist csbdeep)",
 }
 
 VL_DEPS = {"conch": ["conch"], "musk": ["musk", "transformers"], "keep": ["transformers"],
            "plip": ["transformers"], "quiltnet": ["open_clip"], "loki": ["open_clip"]}
+
+CELL_PKG = {
+    "cellvit_pp": "cellvit",
+    "cellvit_sam_h": "cellvit",
+    "cellvit_256": "cellvit",
+    "tiatoolbox_hovernet": "tiatoolbox",
+    "instanseg": "instanseg",
+    "stardist": "stardist",
+}
+CELL_REPO = {
+    "hover_next": ("hover_next_repo", "set hover_next_repo (clone digitalpathologybern/hover_next_inference)"),
+    "nulite": ("nulite_repo", "set nulite_repo (clone CosmoIknosLab/NuLite)"),
+    "cuca": ("cuca_repo", "set cuca_repo (clone lyotvincent/CUCA)"),
+}
 
 
 def runner_status(model: dict, settings) -> dict:
@@ -57,6 +77,15 @@ def runner_status(model: dict, settings) -> dict:
         need.append("trident")
     if model.get("zeroshot_adapter"):
         need += VL_DEPS[model["zeroshot_adapter"]]
+    if runner == "cell_pheno":
+        cb = model.get("cell_backend", "")
+        if cb in CELL_PKG:
+            need.append(CELL_PKG[cb])
+        elif cb in CELL_REPO:
+            attr, msg = CELL_REPO[cb]
+            p = getattr(settings, attr, None)
+            if not (p and p.exists()):
+                reason.append(msg)
     if runner == "gigatime" and not (settings.gigatime_repo and (settings.gigatime_repo / "scripts" / "archs.py").exists()):
         reason.append("set gigatime_repo")
     if runner == "hex":

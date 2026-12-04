@@ -25,6 +25,7 @@
   --c-patch: #3b3486;
   --c-vl: #c2407a;
   --c-slide: #7a3e9d;
+  --c-cell: #b5452a;
   --c-vmif: #0b7f90;
   --c-st: #8a5a2b;
   --c-seg: #3f7f5a;
@@ -59,7 +60,7 @@
     --cli-bg: #080a16; --cli-ink: #e9e8f4;
     --glint: rgba(255,255,255,.07);
     --ok: #4fd39a; --warn: #f0a94b; --err: #ff6b74;
-    --c-patch: #8f86ff; --c-vl: #ff6fae; --c-slide: #c48cff; --c-vmif: #34d6e8; --c-st: #e0a35f; --c-seg: #6fd39b;
+    --c-patch: #8f86ff; --c-vl: #ff6fae; --c-slide: #c48cff; --c-cell: #ff8a65; --c-vmif: #34d6e8; --c-st: #e0a35f; --c-seg: #6fd39b;
     --d-matched_he_spatial: #e0a35f; --d-matched_he_if: #34d6e8; --d-matched_other: #ff6fae;
     --d-unmatched_he: #8f86ff; --d-unmatched_spatial: #6fd39b; --d-unmatched_tx: #c48cff;
     --cs-brain: #b98eff; --cs-lung: #34d6e8; --cs-breast: #ff6fae;
@@ -76,7 +77,7 @@
   --cli-bg: #080a16; --cli-ink: #e9e8f4;
   --glint: rgba(255,255,255,.07);
   --ok: #4fd39a; --warn: #f0a94b; --err: #ff6b74;
-  --c-patch: #8f86ff; --c-vl: #ff6fae; --c-slide: #c48cff; --c-vmif: #34d6e8; --c-st: #e0a35f; --c-seg: #6fd39b;
+  --c-patch: #8f86ff; --c-vl: #ff6fae; --c-slide: #c48cff; --c-cell: #ff8a65; --c-vmif: #34d6e8; --c-st: #e0a35f; --c-seg: #6fd39b;
   --d-matched_he_spatial: #e0a35f; --d-matched_he_if: #34d6e8; --d-matched_other: #ff6fae;
   --d-unmatched_he: #8f86ff; --d-unmatched_spatial: #6fd39b; --d-unmatched_tx: #c48cff;
   --cs-brain: #b98eff; --cs-lung: #34d6e8; --cs-breast: #ff6fae;
@@ -240,7 +241,7 @@ section[hidden] { display: none !important; }
 .badge.gated { border-color: color-mix(in srgb, var(--haem) 45%, transparent); background: color-mix(in srgb, var(--haem) 8%, var(--paper)); color: var(--haem); }
 .badge.ready { background: var(--ok-solid); color: var(--ok-ink); border-color: transparent; font-weight: 700; }
 
-.fam-patch { --stain: var(--c-patch); } .fam-vl { --stain: var(--c-vl); } .fam-slide { --stain: var(--c-slide); }
+.fam-patch { --stain: var(--c-patch); } .fam-vl { --stain: var(--c-vl); } .fam-slide { --stain: var(--c-slide); } .fam-cell { --stain: var(--c-cell); }
 .fam-vmif { --stain: var(--c-vmif); } .fam-st { --stain: var(--c-st); } .fam-seg { --stain: var(--c-seg); }
 .empty { padding: 40px; text-align: center; color: var(--ink-2); border: 1px dashed var(--line); border-radius: var(--radius-m); }
 

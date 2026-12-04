@@ -77,7 +77,7 @@
     return {
       welcome: cur > 0, install: connected(), test: connected() && !!store.get("fm.wz.tested"),
       torch: step("torch"), trident: step("trident"),
-      extras: st && ["gigatime", "hex", "stpath"].some(step) || !!store.get("fm.wz.extras"),
+      extras: st && ["gigatime", "hex", "stpath", "cellpheno"].some(step) || !!store.get("fm.wz.extras"),
       real: connected() && P.S.health && !P.S.health.mock,
       hf: st && !!st.hf_user, access: !!store.get("fm.wz.access"),
       slides: st && st.wsi_roots && st.wsi_roots.length > 0 || !!store.get("fm.wz.slides"),
@@ -197,7 +197,9 @@
     async extras() {
       const st = await guardStatus(); if (!st) return;
       const opts = [["gigatime", "GigaTIME", "23-channel virtual immunofluorescence from H&E."],
-        ["hex", "HEX", "48-marker virtual CODEX (uses MUSK)."], ["stpath", "STPath", "Predicted spatial gene expression (installs scanpy)."]];
+        ["hex", "HEX", "48-marker virtual CODEX (uses MUSK)."],
+        ["stpath", "STPath", "Predicted spatial gene expression (installs scanpy)."],
+        ["cellpheno", "Cell phenotyping", "CellViT++, InstanSeg & TIAToolbox HoVer-Net for single-cell H&E segmentation & classification."]];
       const boxes = opts.map(([id, name, d]) => {
         const done = (st.steps.find(s => s.id === id) || {}).done;
         return h("label", { class: "check" }, h("input", { type: "checkbox", value: id, checked: !done, disabled: done }), h("span", {}, h("strong", { text: name }), ` — ${d}`, done ? " ✓ installed" : ""));

@@ -34,7 +34,7 @@ Pick one route:
    | Test the connection | A tiny test job goes to your server and comes back (test mode, no weights) |
    | PyTorch | Installed to match your machine: the CUDA build if an NVIDIA driver is found, else the CPU build |
    | TRIDENT and encoders | TRIDENT plus CONCH, MUSK, GigaPath and OpenCLIP (needs Git) |
-   | Extra models | Optional: GigaTIME, HEX, STPath, each cloned from its own repository |
+   | Extra models | Optional: GigaTIME, HEX, STPath, plus single-cell H&E phenotyping (CellViT++, InstanSeg, TIAToolbox HoVer-Net) |
    | Switch to real models | Leaves test mode and restarts the server so it loads the new packages |
    | Hugging Face | Paste a **Read** token from [huggingface.co/settings/tokens](https://huggingface.co/settings/tokens) |
    | Model access | Links to each gated model that suits your hardware, so you can request access; then *Check my access* |
@@ -76,6 +76,7 @@ pip install open_clip_torch transformers
 git clone https://github.com/prov-gigatime/GigaTIME external/GigaTIME
 git clone https://github.com/lilab-stanford/HEX external/HEX
 git clone https://github.com/Graph-and-Geometric-Learning/STPath external/STPath && pip install anndata scanpy
+pip install cellvit instanseg-torch tiatoolbox      # single-cell H&E segmentation & cell-type classification
 
 # 4. Config, Hugging Face, check, start
 cp config.example.yaml config.yaml   # set origins, portal_key, allowed_wsi_roots, and the three repo paths above

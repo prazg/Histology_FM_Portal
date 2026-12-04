@@ -31,4 +31,7 @@ stpath_repo: ./external/STPath            # git clone https://github.com/Graph-a
 stpath_weights: null                      # path to stfm.pth; null = download tlhuang/STPath
 tisam_repo: ./external/tisam              # git clone https://github.com/Kiemen-Lab/tisam (MegaMouse mouse segmentation)
 deepspotm_repo: ./external/DeepSpotM      # git clone https://github.com/ratschlab/DeepSpotM (mouse spatial transcriptomics)
+hover_next_repo: ./external/hover_next    # git clone https://github.com/digitalpathologybern/hover_next_inference
+nulite_repo: ./external/NuLite            # git clone https://github.com/CosmoIknosLab/NuLite
+cuca_repo: ./external/CUCA                # git clone https://github.com/lyotvincent/CUCA
 vllm_url: null                            # optional e.g. "http://127.0.0.1:8001/v1" for TissueDecision-9B via vLLM

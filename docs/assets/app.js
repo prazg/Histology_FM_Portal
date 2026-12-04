@@ -3,7 +3,7 @@
   "use strict";
   const { h } = Viewers;
   const $ = s => document.querySelector(s);
-  const FAM_ORDER = ["patch", "vl", "slide", "vmif", "st", "seg"];
+  const FAM_ORDER = ["patch", "vl", "slide", "cell", "vmif", "st", "seg"];
   const DATA_CANCER_ORDER = ["brain", "lung", "breast", "prostate", "pan_cancer", "other_cancer"];
   const DATA_MOD_ORDER = ["matched_he_spatial", "matched_he_if", "matched_other", "unmatched_he", "unmatched_spatial", "unmatched_tx"];
   const DATA_HUB_ORDER = ["huggingface", "zenodo", "scientific_data", "portal"];
@@ -296,6 +296,7 @@
     if (m.runner === "tox_vlm") return "Structured VLM decisions & scores";
     if (m.runner === "tisam") return "52 mouse tissue classes";
     if (m.runner === "deepspotm") return "Mouse gene expression / spot";
+    if (m.category === "cell") return `${(m.cell_classes || []).length} cell types + GeoJSON`;
     if (m.category === "vmif") return `${(m.channels || []).length} markers`;
     if (m.category === "st") return "Gene expression per spot";
     if (m.category === "seg") return "Tissue contours";
@@ -305,6 +306,7 @@
   function embedDimLabel(m) {
     if (m.embed_dim) return `${m.embed_dim}-d`;
     if (m.slide_dim) return `${m.slide_dim}-d (slide)`;
+    if (m.category === "cell") return `${(m.cell_classes || []).length} cell classes`;
     if (m.category === "vmif") return `${(m.channels || []).length} markers`;
     if (m.runner === "tisam") return "52 classes";
     return outputSummary(m);
@@ -391,12 +393,12 @@
 
   function exportModelsBib(list, prefix = "histology_fm") {
     if (!list.length) return;
-    const tag = list.length === S.reg.models.length ? "all_55" : `${list.length}_models`;
+    const tag = list.length === S.reg.models.length ? `all_${S.reg.models.length}` : `${list.length}_models`;
     downloadBlob(list.map(bibtexFor).join("\n\n") + "\n", `${prefix}_${tag}.bib`, "application/x-bibtex;charset=utf-8");
   }
   function exportModelsCsv(list, prefix = "histology_fm") {
     if (!list.length) return;
-    const tag = list.length === S.reg.models.length ? "all_55" : `${list.length}_models`;
+    const tag = list.length === S.reg.models.length ? `all_${S.reg.models.length}` : `${list.length}_models`;
     const headers = [
       "id", "name", "developer", "family", "architecture", "params", "embed_dim",
       "input_size", "output_summary", "species", "licence", "commercial_use",
@@ -540,7 +542,8 @@
       const hay = [
         m.name, m.developer, m.arch, m.params, m.embed_dim, m.slide_dim, m.licence,
         m.hf_repo, m.id, m.trident_name, m.species, m.species_note, m.paper_label,
-        m.citation, m.notes, famLabel(m.category), taskTxt, (m.channels || []).join(" ")
+        m.citation, m.notes, famLabel(m.category), taskTxt, (m.channels || []).join(" "),
+        (m.cell_classes || []).join(" ")
       ].join(" ").toLowerCase();
       return tokens.every(tok => hay.includes(tok));
     });
@@ -652,6 +655,7 @@
         h("dl", { class: "kv" }, rows.flatMap(([k, v]) => [h("dt", { text: k }), h("dd", {}, v)])),
         hwSection(m),
         m.notes ? h("div", { class: "notice info", text: m.notes }) : null,
+        m.cell_classes ? h("details", { open: true }, h("summary", { text: `${m.cell_classes.length} classified cell types` }), h("p", { class: "small", text: m.cell_classes.join(" · ") })) : null,
         m.channels ? h("details", {}, h("summary", { text: `${m.channels.length} output channels` }), h("p", { class: "small", text: m.channels.join(", ") })) : null,
         (m.tasks || []).length ? h("div", {}, h("h3", { text: "Tasks and outputs", style: "margin-bottom:8px" }),
           h("ul", { class: "small", style: "margin:0;padding-left:1.1em" }, m.tasks.map(t => h("li", {}, h("strong", { text: S.reg.tasks[t].label }), " — ", S.reg.tasks[t].outputs.join("; "))))) : null,
@@ -714,6 +718,8 @@
       case "zeroshot_wsi": return ["classes", "mag", "patch_size", "topk_frac", ...WSI_COMMON];
       case "slide_embed": return WSI_COMMON;
       case "slide_zeroshot": return ["classes", ...WSI_COMMON];
+      case "cell_tiles": return m.cell_backend === "tiatoolbox_hovernet" ? ["batch_size"] : [];
+      case "cell_wsi": return ["mag", "patch_size", ...WSI_COMMON, "batch_size"];
       case "vmif_tiles": return m.runner === "gigatime" ? ["max_tile_maps"] : [];
       case "vmif_wsi": return m.runner === "hex" ? ["footprint_um", ...WSI_COMMON, "batch_size"] : ["mag", ...WSI_COMMON];
       case "st_wsi": return ["genes", "organ", "tech", "pitch_um", "spot_um", "max_spots", "segmenter", "min_tissue", "mpp"];
@@ -770,6 +776,7 @@
       if (k === "genes" && m.runner === "deepspotm") def = MOUSE_GENES_DEF;
       if (k === "organ" && (t === "tox_vqa" || m.species === "rodent")) def = m.runner === "deepspotm" ? "Mouse liver" : "Rat liver (Open TG-GATEs / INHAND)";
       if (k === "max_patches" && t === "vmif_wsi" && m.runner === "gigatime") def = 3000;
+      if (k === "max_patches" && t === "cell_wsi") def = 1500;
       const id = "p_" + k;
       let input;
       if (d.type === "select") input = h("select", { id }, d.options.map(o => h("option", { value: o, text: o })));
@@ -803,6 +810,16 @@
     if (m.runner === "tisam") return `git clone https://github.com/Kiemen-Lab/tisam\n# Segment 52 MegaMouse mouse compartments over UNI2-h features:\npython -m tisam.infer --wsi mouse_slide.svs --out_dir ./megamouse_out`;
     if (m.runner === "deepspotm") return `git clone https://github.com/ratschlab/DeepSpotM\n# Predict virtual Mus musculus spatial gene expression from H&E:\npython -m deepspot.predict --wsi mouse_slide.ndpi --backbone uni_v1 --out deepspotm.h5ad`;
     if (m.runner === "stpath") return `from stpath.app.pipeline.inference import STPathInference\nagent = STPathInference(gene_voc_path="utils_data/symbol2ensembl.json", model_weight_path="stfm.pth", device=0)\nadata = agent.inference(coords=centres, img_features=gigapath_feats, organ_type="Brain", tech_type="Visium")`;
+    if (m.runner === "cell_pheno") {
+      if (m.cell_backend === "cellvit_pp") return `pip install cellvit\n# CellViT++ foundation-model segmentation + PanNuke / custom token classifier:\ncellvit-inference --model SAM-H --taxonomy pannuke --wsi_path slide.svs --outdir ./cellvit_out --geojson`;
+      if (m.cell_backend === "cellvit_sam_h" || m.cell_backend === "cellvit_256") return `pip install cellvit\n# Run ${m.name} with QuPath GeoJSON output:\npython -m cellvit.detect_cells --model ${m.cell_backend === "cellvit_sam_h" ? "CellViT-SAM-H-x40.pth" : "CellViT-256-x40.pth"} \\\n  --wsi_path slide.svs --outdir ./cellvit_out --geojson`;
+      if (m.cell_backend === "hover_next") return `git clone https://github.com/digitalpathologybern/hover_next_inference\n# Fast ConvNeXt-V2 WSI cell segmentation & Lizard+/PanNuke classification → QuPath GeoJSON:\npython hover_next_inference/main.py --input slide.svs --cp lizard_convnextv2_base --output_root ./hover_next_out`;
+      if (m.cell_backend === "nulite") return `git clone https://github.com/CosmoIknosLab/NuLite\n# Lightweight FastViT PanNuke inference with QuPath GeoJSON export:\npython -m nulite.infer_wsi --wsi_path slide.svs --checkpoint NuLite-H-PanNuke.pth --outdir ./nulite_out --geojson`;
+      if (m.cell_backend === "tiatoolbox_hovernet") return `pip install tiatoolbox\nfrom tiatoolbox.models.engine.nucleus_instance_segmentor import NucleusInstanceSegmentor\nseg = NucleusInstanceSegmentor(pretrained_model="hovernet_fast-pannuke", num_loader_workers=4, batch_size=16)\nseg.predict(["slide.svs"], save_dir="./hovernet_out", mode="wsi", device="cuda")`;
+      if (m.cell_backend === "stardist") return `pip install stardist csbdeep\nfrom stardist.models import StarDist2D\nfrom csbdeep.utils import normalize\nmodel = StarDist2D.from_pretrained("2D_versatile_he")\nlabels, details = model.predict_instances(normalize(he_rgb, 1, 99.8, axis=(0, 1)))`;
+      if (m.cell_backend === "instanseg") return `pip install instanseg-torch\nfrom instanseg import InstanSeg\nseg = InstanSeg("brightfield_nuclei", device="cuda")\nlabeled_output = seg.eval_medium_image(he_rgb, pixel_size=0.5)`;
+      if (m.cell_backend === "cuca") return `git clone https://github.com/lyotvincent/CUCA\n# Cross-modal fine-grained transcriptional TME cell-type inference from H&E:\npython CUCA/infer_histology.py --image slide_or_tiles --checkpoint cuca_tme.pt --out ./cuca_cells`;
+    }
     if (m.runner === "gigatime") return `# Clone https://github.com/prov-gigatime/GigaTIME and load prov-gigatime/GigaTIME:\nfrom huggingface_hub import hf_hub_download\nckpt = hf_hub_download("prov-gigatime/GigaTIME", "model.pt")`;
     if (m.category === "slide") return `python run_batch_of_slides.py --task all --wsi_dir ./wsis --job_dir ./out \\\n  --slide_encoder ${m.trident_name} --patch_size ${m.patch_size} --mag ${m.mag}`;
     if (m.runner === "trident_patch" && wsi) return `python run_batch_of_slides.py --task all --wsi_dir ./wsis --job_dir ./out \\\n  --patch_encoder ${m.trident_name} --patch_size ${m.patch_size} --mag ${m.mag}`;
@@ -1262,7 +1279,7 @@
       const list = S.reg.models.filter(m => {
         if (sp && m.species !== sp) return false;
         if (!tokens.length) return true;
-        const hay = [m.name, m.developer, m.arch, m.params, m.licence, m.paper_label, m.citation, m.hf_repo, m.species_note, famLabel(m.category)].join(" ").toLowerCase();
+        const hay = [m.name, m.developer, m.arch, m.params, m.licence, m.paper_label, m.citation, m.hf_repo, m.species_note, famLabel(m.category), (m.cell_classes || []).join(" ")].join(" ").toLowerCase();
         return tokens.every(tok => hay.includes(tok));
       });
       copyAllBtn.textContent = `Copy BibTeX (${list.length})`;
@@ -1332,6 +1349,7 @@
     ["★ Prostate (PRAD / Gleason)", "prostate cancer histopathology Gleason spatial transcriptomics IHC"],
     ["Pan-Cancer Spatial + H&E", "pan-cancer spatial transcriptomics H&E whole slide"],
     ["Cancer H&E + Multiplex IF", "cancer tumor multiplex immunofluorescence H&E co-registered"],
+    ["Cancer Cell Types & Nuclei", "cancer nuclei segmentation cell type classification H&E PanNuke"],
   ];
 
   const modMeta = k => (S.reg && S.reg.dataset_modalities && S.reg.dataset_modalities[k]) || { label: k, short: k, regime: "unmatched", blurb: "" };

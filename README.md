@@ -1,6 +1,6 @@
 # Histology FM Portal
 
-A graphical front end for **55 open-weight clinical and preclinical histology foundation models** — with verified paper links, one-click BibTeX citations, an **Open Data** catalogue & live repository scanner (Zenodo, *Nature Scientific Data*, Hugging Face Datasets, TCIA/IDC, CELLxGENE), species/scope filtering (human clinical, multi-species & veterinary, and rodent toxicologic pathology), and interactive result viewers. It is a static site that can be hosted on GitHub Pages (`docs/`), plus a small FastAPI inference server (`backend/`) that you run on a GPU machine.
+A graphical front end for **64 open-weight clinical and preclinical histology foundation and cell-phenotyping models** — with verified paper links, one-click BibTeX citations, an **Open Data** catalogue & live repository scanner (44 oncology datasets across Zenodo, *Nature Scientific Data*, Hugging Face Datasets, TCIA/IDC, CELLxGENE), species/scope filtering (human clinical, multi-species & veterinary, and rodent toxicologic pathology), and interactive result viewers. It is a static site that can be hosted on GitHub Pages (`docs/`), plus a small FastAPI inference server (`backend/`) that you run on a GPU machine.
 
 Choose a model, give it tiles or a whole slide, and the portal returns outputs that match the model type:
 
@@ -9,17 +9,18 @@ Choose a model, give it tiles or a whole slide, and the portal returns outputs t
 | Patch encoders (UNI, UNI2-h, Virchow2, Prov-GigaPath, H-optimus, Phikon, Hibou-L/B, Kaiko, …) | Embeddings (.h5); PCA scatter coloured by k-means cluster; cosine-similarity matrix. On a slide: spatial cluster map and a PCA-as-RGB map |
 | Vision–language & Toxicologic QA (CONCH, MUSK, KEEP, PLIP, QuiltNet, Loki/OmiCLIP, TissueDecision-9B) | Zero-shot classification from your own prompts (or preclinical toxicologic presets); structured rodent toxicologic VLM decisions & rationales (`TissueDecision-9B`); per-class slide heatmaps |
 | Slide encoders (TITAN, PRISM, PRISM2, CHIEF, GigaPath slide, MADELEINE, FEATHER, CARE) | One embedding per slide; TITAN also does slide-level zero-shot classification |
+| Cell & nuclei phenotyping (CellViT++, CellViT-SAM-H/256, HoVer-NeXt, NuLite-H, HoVer-Net, StarDist H&E, InstanSeg, CUCA) | Nuclear/cell boundary overlays; per-tile & slide-wide TME cell-type composition (5-class PanNuke, 6/7-class Lizard+, 12-class Xenium-aligned CUCA); QuPath-ready `.geojson` & `.csv` |
 | Virtual multiplex (GigaTIME 23-ch, HEX 48-marker) | Marker maps per tile; per-marker spatial maps over the slide; marker summary tables |
 | Spatial transcriptomics (STPath human pan-organ, DeepSpot-M mouse) | Predicted log1p expression per spot (.h5ad / .csv) and interactive spatial gene maps for human HGNC or mouse MGI symbols |
 | Tissue & mouse anatomy segmentation (HEST, GrandQC, TiSAM MegaMouse, Otsu) | Contour overlay; 52-class mouse anatomical compartment breakdown (`TiSAM`); GeoJSON that opens in QuPath |
 
 ```
 GitHub Pages (docs/)  ──HTTPS/localhost──▶  backend/server.py (your GPU)
-  55-model catalogue,                          TRIDENT: WSI reading, segmentation,
+  64-model catalogue,                          TRIDENT: WSI reading, segmentation,
   Papers & Open Data                           patching, patch + slide encoders
-  tabs, BibTeX, viewers                        + runners: CONCH/MUSK/KEEP/PLIP/QuiltNet/Loki
-  (no images leave                             zero-shot, TissueDecision-9B tox VLM, TITAN,
-   your network)                               GigaTIME, HEX, STPath, DeepSpot-M, TiSAM
+  tabs, BibTeX, viewers                        + runners: CellViT++/HoVer-NeXt/NuLite/HoVer-Net/
+  (no images leave                             InstanSeg/CUCA cell phenotyping, CONCH/MUSK/KEEP/PLIP
+   your network)                               zero-shot, TissueDecision-9B, GigaTIME, HEX, STPath, TiSAM
 ```
 
 GitHub Pages cannot run Python or a GPU, so the page itself never runs a model. Images and slides go only from your browser to *your* server.
@@ -52,6 +53,10 @@ git clone https://github.com/lilab-stanford/HEX external/HEX                 # H
 git clone https://github.com/Graph-and-Geometric-Learning/STPath external/STPath
 git clone https://github.com/ratschlab/DeepSpotM external/DeepSpotM          # Mouse spatial transcriptomics
 git clone https://github.com/Kiemen-Lab/tisam external/tisam                 # MegaMouse 52-class mouse segmentation
+pip install cellvit instanseg-torch tiatoolbox                               # Single-cell H&E segmentation & cell classification
+git clone https://github.com/digitalpathologybern/hover_next_inference external/hover_next
+git clone https://github.com/CosmoIknosLab/NuLite external/NuLite
+git clone https://github.com/lyotvincent/CUCA external/CUCA
 cp config.example.yaml config.yaml                     # set origins, portal_key, slide folders, repo paths
 hf auth login                                          # once; accept each gated model's terms on its HF page first
 python check_setup.py                                  # hardware, what's missing, which models suit this machine
@@ -152,6 +157,15 @@ Where a source is silent, the registry says so in `notes`. For example, PLIP and
 | Slide encoders | FEATHER (CONCH v1.5) | `slide:feather` | — | CC-BY-NC-ND-4.0 | yes | Slide embedding |
 | Slide encoders | FEATHER (UNI2-h) | `slide:feather_uni_v2` | — | CC-BY-NC-ND-4.0 | yes | Slide embedding |
 | Slide encoders | CARE | `slide:care` | — | CC-BY-NC-4.0 | yes | Slide embedding |
+| Cell & nuclei phenotyping | CellViT++ (UNI / SAM-H) | `cellvit_pp_uni` | 5+ cell types + GeoJSON | Apache-2.0 (code); CC-BY-NC-ND / NC-SA | yes | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | CellViT-SAM-H (PanNuke) | `cellvit_sam_h` | 5 cell types + GeoJSON | Apache-2.0 (code); CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | CellViT-256 (PanNuke) | `cellvit_256` | 5 cell types + GeoJSON | Apache-2.0 (code); CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | HoVer-NeXt (Lizard+ / PanNuke) | `hover_next` | 7 cell types + GeoJSON | GPL-3.0 (code); CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | NuLite-H (FastViT PanNuke) | `nulite` | 5 cell types + GeoJSON | Apache-2.0 (code); CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | HoVer-Net (TIAToolbox) | `hover_net` | 5 cell types + GeoJSON | BSD-3-Clause / MIT (code); CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | StarDist H&E (CoNIC 6-Class) | `stardist_conic` | 6 cell types + GeoJSON | BSD-3-Clause / CC-BY-NC-SA-4.0 | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | InstanSeg Brightfield H&E | `instanseg_he` | 4 morpho types + GeoJSON | BSD-3-Clause | no | Segment & classify cells (tiles), Map cell types on a slide |
+| Cell & nuclei phenotyping | CUCA (Cross-Modal Fine-Grained TME) | `cuca` | 12 TME cell types + GeoJSON | MIT / Academic | no | Segment & classify cells (tiles), Map cell types on a slide |
 | Virtual multiplex | GigaTIME | `gigatime` | 23 markers | Apache-2.0 (GitHub); HF terms must be accepted | yes | Virtual multiplex on tiles, Virtual multiplex on a slide |
 | Virtual multiplex | GigaTIME-Flash | `gigatime-flash` | 23 markers | Apache-2.0 (GitHub) | yes | catalogue only |
 | Virtual multiplex | HEX (nolan48) | `hex_nolan48` | 48 markers | CC-BY-NC-ND-4.0 | no | Virtual multiplex on tiles, Virtual multiplex on a slide |
@@ -163,16 +177,16 @@ Where a source is silent, the registry says so in `notes`. For example, PLIP and
 | Tissue segmentation | Otsu threshold | `seg:otsu` | — | No weights | no | Segment tissue |
 
 ## Open-access oncology datasets (`Open Data` tab)
-The **Open Data** tab (`#data`) indexes **39 verified cancer-only open-access datasets** across **Zenodo**, ***Nature Scientific Data***, **Hugging Face Datasets**, **NCI IDC / TCIA / HTAN**, **Harvard Dataverse**, and **Weizmann 3CA / CZ CELLxGENE**, split into **Pan-Cancer** and **Organ-Specific** cohorts with complete 6-modality coverage across priority **Brain, Lung, Breast, and Prostate** cancers:
+The **Open Data** tab (`#data`) indexes **44 verified cancer-only open-access datasets** across **Zenodo**, ***Nature Scientific Data***, **Hugging Face Datasets**, **NCI IDC / TCIA / HTAN**, **Harvard Dataverse**, and **Weizmann 3CA / CZ CELLxGENE**, split into **Pan-Cancer** and **Organ-Specific** cohorts with complete 6-modality coverage across priority **Brain, Lung, Breast, and Prostate** cancers:
 
-| Cancer cohort | Scope | Matched (H&E+Spatial, H&E+IF/IHC, Multi-Omics/VQA) | Unmatched (H&E, Spatial Omics/IMC, scRNA-seq) |
+| Cancer cohort | Scope | Matched (H&E+Spatial, H&E+IF/IHC, Multi-Omics/VQA) | Unmatched (H&E, Nuclei/Cell Types, Spatial Omics/IMC, scRNA-seq) |
 |---|---|---|---|
 | **★ Brain** | Organ-specific | Ravi GBM Visium+H&E, Coy GBM t-CyCIF+H&E (`HTAN`), Greenwald Glioma Visium+CODEX+H&E (`Zenodo`), Ivy GAP GBM | EBRAINS Digital Brain Tumour Atlas (`Scientific Data`), Karimi Brain IMC (`Zenodo`), GBmap (1.1M GBM cells) |
 | **★ Lung** | Organ-specific | NSCLC 10x Xenium & Visium HD + H&E, DeepLIIF NSCLC IHC/mpIF, CPTAC-LUAD/LSCC & NLST | ANORAK LUAD Growth Patterns & `SPIDER-thorax` (`HF` + `Zenodo`), Sorin Lung IMC (`Zenodo`) & Lung t-CyCIF (`Scientific Data`), Salcher LuCA (1.28M NSCLC cells) |
 | **★ Breast** | Organ-specific | Janesick Same-Block Xenium+Visium+IF+H&E (`CAMEO-Breast`), HER2ST (`Zenodo`), ACROBAT (`Scientific Data`), BCI & MIST | BRACS, CAMELYON16/17 & PCam (`Zenodo` + `HF`), Basel/Zurich & METABRIC Breast IMC (`Zenodo`), Wu Breast scRNA-seq Atlas |
 | **★ Prostate** | Organ-specific | Erickson Clonal Prostate Visium+H&E (`HEST-1k`), PESO & PRECISE Restained H&E+P63/CK8/18 IHC (`Zenodo`), TCGA-PRAD Multi-Omics (`IDC`) | PANDA, PANDA-PLUS & AGGC Gleason WSIs, Prostate 10x Xenium & SODB Slices, Hirz & Chen Prostate scRNA-seq (`3CA`) |
-| **Pan-Cancer** | Multi-organ | HEST-1k Cancer (`HF`), STHELAR (`Scientific Data` + `HF`), STimage-1K4M & ST-Bank, HTAN mIF+H&E & GigaTIME Eval, Same-Tissue Xenium+COMET+H&E (`Zenodo`), TCGA & CPTAC (33 cancers), Quilt-1M / VQA | HISTAI (>112k WSIs), SPIDER & MIDOG++, SpatialCorpus-110M TME (`HF`), Tahoe-100M & Weizmann 3CA |
-| **Other Solid** | Reference mIF/CODEX | Orion-CRC & MIPHEI same-section H&E + 18-plex CyCIF, TCIA HNSCC-mIF-mIHC | Schürch / Nolan 56-marker CODEX CRC (`HEX nolan48` reference) |
+| **Pan-Cancer** | Multi-organ | HEST-1k Cancer (`HF`), STHELAR (`Scientific Data` + `HF`), H&Enium Single-Cell H&E+Xenium (`HF`), SegPath IF-Restained 8-Cell-Type H&E (`Zenodo`), STimage-1K4M & ST-Bank, HTAN mIF+H&E, Same-Tissue Xenium+COMET+H&E (`Zenodo`), TCGA & CPTAC, Quilt-1M / VQA | PanNuke 189k 5-Class Nuclei (`HF`), HISTAI (>112k WSIs), SPIDER & MIDOG++, SpatialCorpus-110M TME (`HF`), Tahoe-100M & Weizmann 3CA |
+| **Other Solid** | Cell Types & mIF | Orion-CRC & MIPHEI same-section H&E + 18-plex CyCIF, TCIA HNSCC-mIF-mIHC | PUMA Melanoma 10-Class Nuclei (`Zenodo` + `HF`, CC0), Lizard & CoNIC ~495k 6-Class CRC Nuclei (`Zenodo`), Schürch / Nolan 56-marker CODEX CRC |
 
 Each dataset links directly to its repository deposit, peer-reviewed data descriptor, copyable download/Python snippet, BibTeX entry, and compatible runnable models in this portal. You can also scan Zenodo, *Scientific Data*, and Hugging Face live for oncology datasets from the browser or via the CLI utility:
 
@@ -208,7 +222,7 @@ Part of the open-access neurosurgery, neuroimaging, neuro-oncology, and computat
 | **3D Neurosurgical Atlas** | [Open App](https://prazg.github.io/3D_Neurosurgical_Atlas/) | [`prazg/3D_Neurosurgical_Atlas`](https://github.com/prazg/3D_Neurosurgical_Atlas) | Interactive browser-based 3D atlas of craniospinal anatomy, 76 walkthroughs & neuro-oncological pathology |
 | **Brain Trials Finder** | [Open App](https://prazg.github.io/brain_trials_finder/) | [`prazg/brain_trials_finder`](https://github.com/prazg/brain_trials_finder) | Discovers actively recruiting neuro-oncology clinical trials across ClinicalTrials.gov, ISRCTN, EU CTIS & WHO ICTRP |
 | **Brain Radiology FM** | [Open App](https://prazg.github.io/Brain_Radiology_FM_Portal/) | [`prazg/Brain_Radiology_FM_Portal`](https://github.com/prazg/Brain_Radiology_FM_Portal) | Interactive PACS portal & GPU runner for 28 open-weight 3D Brain MRI, Head CT & fMRI foundation models |
-| **Histology FM** *(this repo)* | [Open App](https://prazg.github.io/Histology_FM_Portal/) | [`prazg/Histology_FM_Portal`](https://github.com/prazg/Histology_FM_Portal) | Graphical frontend & GPU runner for 55 open-weight clinical & preclinical histology foundation models |
+| **Histology FM** *(this repo)* | [Open App](https://prazg.github.io/Histology_FM_Portal/) | [`prazg/Histology_FM_Portal`](https://github.com/prazg/Histology_FM_Portal) | Graphical frontend & GPU runner for 64 open-weight clinical & preclinical histology foundation & cell-phenotyping models |
 | **Animal Pathology FM** | [Open App](https://prazg.github.io/Animal_Pathology_FM_Portal/) | [`prazg/Animal_Pathology_FM_Portal`](https://github.com/prazg/Animal_Pathology_FM_Portal) | Frontend & local runner for open-weight preclinical, rodent & veterinary pathology foundation models |
 | **Remote DICOM Viewer** | [Open App](https://prazg.github.io/Remote_Dicom_Viewer/) | [`prazg/Remote_Dicom_Viewer`](https://github.com/prazg/Remote_Dicom_Viewer) | Secure browser-based DICOM viewer for sending scans for remote radiological reporting |
 

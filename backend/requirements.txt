@@ -12,3 +12,6 @@ open_clip_torch         # QuiltNet
 # CONCH (zero-shot):  pip install git+https://github.com/Mahmoodlab/CONCH.git
 # MUSK (zero-shot, HEX backbone): clone lilab-stanford/MUSK and pip install it, or set musk_path
 # STPath: also needs anndata (pulled in by the STPath repo's requirements)
+# Single-cell H&E segmentation & phenotyping (optional):
+#   pip install cellvit instanseg-torch tiatoolbox stardist csbdeep
+#   or clone digitalpathologybern/hover_next_inference, CosmoIknosLab/NuLite, lyotvincent/CUCA

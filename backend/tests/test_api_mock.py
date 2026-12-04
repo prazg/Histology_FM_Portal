@@ -119,6 +119,12 @@ def test_all_models_all_tasks():
             else:
                 job = submit(m["id"], task, wsi=wsi, params=params)
             check_result(job)
+            if task in ("cell_tiles", "cell_wsi"):
+                gj = client.get(f"/api/jobs/{job['id']}/files/cells.geojson").json()
+                assert gj["type"] == "FeatureCollection" and len(gj["features"]) > 0
+                feat = gj["features"][0]
+                assert feat["properties"]["objectType"] == "cell"
+                assert feat["properties"]["classification"]["name"] in m["cell_classes"]
             n += 1
     print(f"{n} model×task runs passed")
 
@@ -157,7 +163,7 @@ def test_hardware_weights_perf():
 
 def test_setup_wizard_api():
     st = client.get("/api/setup/status").json()
-    assert [x["id"] for x in st["steps"]] == ["torch", "trident", "gigatime", "hex", "stpath"]
+    assert [x["id"] for x in st["steps"]] == ["torch", "trident", "gigatime", "hex", "stpath", "cellpheno"]
     assert "probe" in st and st["dry_run"] is True
     r = client.post("/api/setup/run/torch").json()
     assert r["step"] == "torch"

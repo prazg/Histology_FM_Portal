@@ -61,7 +61,8 @@ def require_key(x_portal_key: Optional[str] = Header(default=None)):
 
 
 def _mods() -> dict:
-    names = ["torch", "trident", "timm", "transformers", "open_clip", "conch", "musk", "h5py", "huggingface_hub"]
+    names = ["torch", "trident", "timm", "transformers", "open_clip", "conch", "musk",
+             "cellvit", "tiatoolbox", "instanseg", "stardist", "h5py", "huggingface_hub"]
     return {n: importlib.util.find_spec(n) is not None for n in names}
 
 

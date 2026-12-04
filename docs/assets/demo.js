@@ -134,6 +134,58 @@
                 `[Synthetic demo · ${organ}] Tile colour/nuclear profile scores highest on '${cls[best]}'. Connect a backend to run ${model.name}.`];
             }) });
         }
+      } else if (task === "cell_tiles") {
+        const cls = model.cell_classes || ["Neoplastic", "Inflammatory", "Connective / Stromal", "Benign Epithelial", "Dead / Necrotic"];
+        const ovFiles = [];
+        const counts = T.map((t, i) => {
+          const cv = document.createElement("canvas"); cv.width = cv.height = 160;
+          const g = cv.getContext("2d"); g.drawImage(t.img, 0, 0, 160, 160);
+          const row = new Array(cls.length).fill(0);
+          const nCells = 24 + Math.floor(r() * 22);
+          for (let k = 0; k < nCells; k++) {
+            const cx = 10 + r() * 140, cy = 10 + r() * 140, rad = 3.2 + r() * 3.4;
+            const ci = Math.floor(Math.pow(r(), 1.25) * cls.length) % cls.length;
+            row[ci]++;
+            const col = Viewers.CAT[ci % Viewers.CAT.length];
+            g.strokeStyle = col; g.lineWidth = 1.8;
+            g.fillStyle = col + "44";
+            g.beginPath(); g.ellipse(cx, cy, rad, rad * (.75 + r() * .25), r() * 3, 0, 7); g.fill(); g.stroke();
+          }
+          ovFiles.push(file(`cell_ov_${i}.png`, cv.toDataURL("image/png")));
+          return row;
+        });
+        // Build side-by-side montage for first up to 6 tiles
+        const shown = Math.min(6, T.length), colsM = Math.min(2, shown), rowsM = Math.ceil(shown / colsM);
+        const mcv = document.createElement("canvas");
+        mcv.width = 12 + colsM * 340; mcv.height = 12 + rowsM * 188 + 28;
+        const mg = mcv.getContext("2d");
+        mg.fillStyle = "#f4f2f7"; mg.fillRect(0, 0, mcv.width, mcv.height);
+        for (let i = 0; i < shown; i++) {
+          const rr = Math.floor(i / colsM), cc = i % colsM, x0 = 12 + cc * 340, y0 = 10 + rr * 188;
+          mg.fillStyle = "#2b2548"; mg.font = "12px sans-serif";
+          mg.fillText(`${names[i].slice(0, 24)} (H&E → Cell types)`, x0, y0 + 13);
+          mg.drawImage(T[i].img, 0, 0, T[i].img.width || 160, T[i].img.height || 160, x0, y0 + 18, 158, 158);
+          const ovIm = new Image(); ovIm.src = S.files[ovFiles[i]];
+          await (ovIm.decode ? ovIm.decode().catch(() => {}) : null);
+          mg.drawImage(ovIm, x0 + 164, y0 + 18, 158, 158);
+        }
+        let lx = 12, ly = mcv.height - 18;
+        cls.slice(0, 6).forEach((cn, ci) => {
+          mg.fillStyle = Viewers.CAT[ci % Viewers.CAT.length]; mg.fillRect(lx, ly - 9, 10, 10);
+          mg.fillStyle = "#2b2548"; mg.font = "11px sans-serif"; mg.fillText(cn.slice(0, 18), lx + 14, ly);
+          lx += 18 + cn.slice(0, 18).length * 6.2;
+        });
+        const montage = file("cell_montage.png", mcv.toDataURL("image/png"));
+        const fracs = counts.map(row => { const s = row.reduce((a, b) => a + b, 0) || 1; return row.map(v => +(v / s).toFixed(4)); });
+        const totalsByClass = cls.map((_, c) => counts.reduce((s, row) => s + row[c], 0));
+        const grand = totalsByClass.reduce((a, b) => a + b, 0) || 1;
+        summary.push({ label: "Detected cells", value: grand }, { label: "Cell classes", value: cls.length },
+          { label: "Dominant type", value: cls[totalsByClass.indexOf(Math.max(...totalsByClass))] });
+        panels.push({ type: "image", title: `${model.name} — H&E vs classified nuclei`, src: montage });
+        panels.push({ type: "bars", title: "Cell-type composition per tile", labels: cls, rows: names, values: fracs, thumbs: ovFiles, percent: true });
+        panels.push({ type: "matrix", title: "Cell-type proportions (tiles × cell types)", rows: names, cols: cls, values: fracs, vmin: 0, vmax: 1 });
+        panels.push({ type: "table", title: "Aggregated cell counts across uploaded tiles", columns: ["Cell type", "Total cells", "Mean / tile", "% of cells"],
+          rows: cls.map((cn, c) => [cn, totalsByClass[c], +(totalsByClass[c] / T.length).toFixed(2), (totalsByClass[c] / grand * 100).toFixed(1) + "%"]) });
       } else if (task === "vmif_tiles") {
         const ch = (model.channels || []).filter(c => !(model.background_channels || []).includes(c));
         const tilesOut = T.slice(0, 8).map((t, i) => ({ name: t.name, thumb: thumbFiles[i], images: ch.map((c, j) => {
@@ -170,6 +222,31 @@
         spatial("zs", "Zero-shot map", [{ name: "Predicted class", kind: "categorical", labels: cls }, ...cls.map(c => ({ name: `P(${c})`, kind: "continuous", fixed: [0, 1] }))],
           [P.map(p => p.indexOf(Math.max(...p))), ...cls.map((_, j) => P.map(p => p[j]))]);
         panels.push({ type: "bars", title: "Slide-level scores", labels: cls, rows: ["Mean of all patches"], values: [cls.map((_, j) => P.reduce((s, p) => s + p[j], 0) / P.length)], percent: true });
+      } else if (task === "cell_wsi") {
+        const cls = model.cell_classes || ["Neoplastic", "Inflammatory", "Connective / Stromal", "Benign Epithelial", "Dead / Necrotic"];
+        const F = cls.map((_, j) => fld(30 + j));
+        const counts = coords.map((_, i) => {
+          const probs = softmax(F.map((f, j) => 2.6 * f[i] + (j === 0 ? .35 : 0)));
+          const tot = 18 + Math.round((Math.sin(i * .17) + 1.2) * 16);
+          return probs.map(p => Math.max(0, Math.round(p * tot)));
+        });
+        const totals = counts.map(row => row.reduce((a, b) => a + b, 0) || 1);
+        const dom = counts.map(row => row.indexOf(Math.max(...row)));
+        const fracsByCls = cls.map((_, j) => counts.map((row, i) => +(row[j] / totals[i]).toFixed(4)));
+        const cntsByCls = cls.map((_, j) => counts.map(row => row[j]));
+        const classTotals = cls.map((_, j) => cntsByCls[j].reduce((a, b) => a + b, 0));
+        const grand = classTotals.reduce((a, b) => a + b, 0) || 1;
+        summary.push({ label: "Detected cells", value: grand }, { label: "Dominant TME cell", value: cls[classTotals.indexOf(Math.max(...classTotals))] });
+        spatial("cells", `${model.name} — spatial cell-type & cellularity map`,
+          [{ name: "Dominant cell type", kind: "categorical", labels: cls },
+           { name: "Total cellularity (cells / patch)", kind: "continuous" },
+           ...cls.map(c => ({ name: `${c} fraction`, kind: "continuous", fixed: [0, 1] })),
+           ...cls.map(c => ({ name: `${c} count / patch`, kind: "continuous" }))],
+          [dom, totals, ...fracsByCls, ...cntsByCls]);
+        panels.push({ type: "bars", title: "Slide-wide TME cell-type composition", labels: cls, rows: ["Whole slide"],
+          values: [classTotals.map(v => +(v / grand).toFixed(4))], percent: true });
+        panels.push({ type: "table", title: "Slide-wide cell counts & density", columns: ["Cell type", "Detected cells", "Mean / patch", "% of TME"],
+          rows: cls.map((cn, j) => [cn, classTotals[j], +(classTotals[j] / coords.length).toFixed(2), (classTotals[j] / grand * 100).toFixed(1) + "%"]) });
       } else if (task === "vmif_wsi" || task === "st_wsi") {
         const defGenes = model.runner === "deepspotm"
           ? "Alb,Cyp2e1,Glul,Ass1,Pecam1,Col1a1,Ptprc,Adgre1,Acta2,Mki67,Havcr1,Lcn2,Slc34a1,Sftpc,Gfap,Sox2"

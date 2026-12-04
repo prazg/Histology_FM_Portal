@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Histology FM Portal</title>
-<meta name="description" content="Run 55 open-weight clinical and preclinical histology foundation models — patch and slide encoders, vision–language zero-shot, rodent toxicologic VLM QA, virtual multiplex (GigaTIME, HEX), spatial expression (STPath, DeepSpot-M), and segmentation (HEST, GrandQC, TiSAM) — with verified paper links and open-access multimodal datasets.">
+<meta name="description" content="Run 64 open-weight clinical and preclinical histology foundation and cell-phenotyping models — patch and slide encoders, vision–language zero-shot, single-cell/nuclei segmentation &amp; cell-type classification (CellViT++, HoVer-NeXt, NuLite, HoVer-Net, InstanSeg, CUCA), rodent toxicologic VLM QA, virtual multiplex (GigaTIME, HEX), spatial expression (STPath, DeepSpot-M), and segmentation (HEST, GrandQC, TiSAM) — with verified paper links and 44 open-access oncology datasets.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 16'%3E%3Crect width='32' height='16' rx='2' fill='%23c2407a'/%3E%3Crect width='11' height='16' fill='%23ffffffcc'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +26,7 @@
     <a class="prazg-suite-link" href="https://prazg.github.io/brain_trials_finder/" rel="noopener" title="Discovers actively recruiting neuro-oncology clinical trials across ClinicalTrials.gov, ISRCTN, EU CTIS &amp; WHO ICTRP">Brain Trials Finder</a>
     <span class="prazg-suite-sep" aria-hidden="true"></span>
     <a class="prazg-suite-link" href="https://prazg.github.io/Brain_Radiology_FM_Portal/" rel="noopener" title="Interactive PACS portal &amp; GPU runner for 28 open-weight 3D Brain MRI, Head CT &amp; fMRI foundation models">Brain Radiology FM</a>
-    <a class="prazg-suite-link prazg-suite-link--active" href="https://prazg.github.io/Histology_FM_Portal/" aria-current="page" rel="noopener" title="Graphical frontend &amp; GPU runner for 55 open-weight clinical &amp; preclinical histology foundation models">Histology FM</a>
+    <a class="prazg-suite-link prazg-suite-link--active" href="https://prazg.github.io/Histology_FM_Portal/" aria-current="page" rel="noopener" title="Graphical frontend &amp; GPU runner for 64 open-weight clinical &amp; preclinical histology foundation &amp; cell-phenotyping models">Histology FM</a>
     <a class="prazg-suite-link" href="https://prazg.github.io/Animal_Pathology_FM_Portal/" rel="noopener" title="Frontend &amp; local runner for open-weight preclinical, rodent &amp; veterinary pathology foundation models">Animal Pathology FM</a>
     <a class="prazg-suite-link" href="https://prazg.github.io/Remote_Dicom_Viewer/" rel="noopener" title="Secure browser-based DICOM viewer for sending scans for remote radiological reporting">Remote DICOM Viewer</a>
   </div>
@@ -61,7 +61,7 @@
     <div class="intro">
       <div>
         <h1 id="h-models">Open-weight histology foundation models on one bench.</h1>
-        <p>Pick a clinical or preclinical model, give it tiles or a whole slide, and get the output its training was built for: embeddings and cluster maps, zero-shot class maps, rodent toxicologic pathology QA, virtual multiplex marker maps, multi-organ segmentation, or predicted spatial expression — with direct links to every paper. Models run on your own GPU server; this page never sees your images.</p>
+        <p>Pick a clinical or preclinical model, give it tiles or a whole slide, and get the output its training was built for: embeddings and cluster maps, zero-shot class maps, single-cell nuclear segmentation &amp; cancer cell-type phenotyping (QuPath GeoJSON), rodent toxicologic pathology QA, virtual multiplex marker maps, multi-organ segmentation, or predicted spatial expression — with direct links to every paper. Models run on your own GPU server; this page never sees your images.</p>
       </div>
       <div class="counts" id="counts"></div>
     </div>

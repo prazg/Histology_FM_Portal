@@ -72,7 +72,7 @@ def pip_install(args: List[str], torch_backend: bool = False) -> List[str]:
 PROBE = r"""
 import json, importlib.util as u
 out = {}
-for m in ["torch", "trident", "conch", "musk", "open_clip", "transformers", "timm", "anndata", "scanpy", "openslide"]:
+for m in ["torch", "trident", "conch", "musk", "open_clip", "transformers", "timm", "anndata", "scanpy", "openslide", "cellvit", "tiatoolbox", "instanseg", "stardist"]:
     out[m] = u.find_spec(m) is not None
 if out["torch"]:
     import torch
@@ -216,6 +216,12 @@ def step_stpath(t: Tasks):
     t.log("✓ stpath_repo set in config.yaml")
 
 
+def step_cellpheno(t: Tasks):
+    t.log("Installing open-source single-cell H&E segmentation & phenotyping packages (CellViT++, InstanSeg, TIAToolbox).")
+    t.sh(pip_install(["instanseg-torch", "cellvit", "tiatoolbox"]))
+    t.log("✓ CellViT++, InstanSeg and TIAToolbox HoVer-Net installed")
+
+
 STEPS = {
     "torch": {"title": "PyTorch", "fn": step_torch, "done": lambda p, s: p.get("torch", False)},
     "trident": {"title": "TRIDENT + patch/slide encoders (incl. CONCH, MUSK, GigaPath)", "fn": step_trident,
@@ -226,6 +232,8 @@ STEPS = {
             "done": lambda p, s: bool(s.hex_repo and (s.hex_repo / "hex").exists()) and p.get("musk", False)},
     "stpath": {"title": "STPath (spatial expression)", "fn": step_stpath, "optional": True,
                "done": lambda p, s: bool(s.stpath_repo and (s.stpath_repo / "utils_data").exists()) and p.get("anndata", False)},
+    "cellpheno": {"title": "Cell phenotyping (CellViT++, InstanSeg & TIAToolbox HoVer-Net)", "fn": step_cellpheno, "optional": True,
+                  "done": lambda p, s: p.get("cellvit", False) or p.get("instanseg", False)},
 }
 
 

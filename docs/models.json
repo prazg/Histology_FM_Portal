@@ -1,10 +1,10 @@
 {
-  "version": "2026-11-18",
+  "version": "2026-12-04",
   "verified_against": {
     "T": "TRIDENT README encoder tables (github.com/mahmoodlab/TRIDENT, main @ 2026-10-29)",
-    "HF": "Hugging Face model card / file listing (2026-10-29)",
-    "GH": "Model's own GitHub README / notebooks (2026-10-29)",
-    "HFsize": "Weight file sizes from Hugging Face file listings (2026-11-09)",
+    "HF": "Hugging Face model card / file listing (2026-12-04)",
+    "GH": "Model's own GitHub README / notebooks (2026-12-04)",
+    "HFsize": "Weight file sizes from Hugging Face / Zenodo file listings (2026-12-04)",
     "Paper": "Peer-reviewed journal publication or preprint (DOI / arXiv / bioRxiv)",
     "Zenodo": "Zenodo open-access oncology dataset records & DOIs (zenodo.org)",
     "SciData": "Nature Portfolio Scientific Data peer-reviewed oncology data descriptors (10.1038/s41597-*)",
@@ -22,6 +22,10 @@
     "slide": {
       "label": "Slide encoders",
       "blurb": "Aggregate patch embeddings into one vector per slide."
+    },
+    "cell": {
+      "label": "Cell & nuclei phenotyping",
+      "blurb": "Segment individual nuclei/cells in cancer H&E and classify morphological or spatial-omics cell types (QuPath GeoJSON, per-class counts & spatial TME maps)."
     },
     "vmif": {
       "label": "Virtual multiplex",
@@ -86,6 +90,24 @@
       "outputs": [
         "Slide-level class scores",
         "Slide vector"
+      ]
+    },
+    "cell_tiles": {
+      "label": "Segment & classify cells (tiles)",
+      "input": "tiles",
+      "outputs": [
+        "Colour-coded nuclear/cell phenotype overlays",
+        "Cell-type counts & composition per tile",
+        "QuPath detections (.geojson) & cell table (.csv)"
+      ]
+    },
+    "cell_wsi": {
+      "label": "Map cell types on a slide",
+      "input": "wsi",
+      "outputs": [
+        "Spatial dominant cell-type & per-class density maps",
+        "Slide-level TME cell-type composition",
+        "QuPath-ready cell detections (.geojson / .csv)"
       ]
     },
     "vmif_tiles": {
@@ -2717,6 +2739,449 @@
       "species_note": "Classical intensity thresholding; works across any species.",
       "arch": "Classical Otsu Threshold",
       "params": "0 (Analytical)"
+    },
+    {
+      "id": "cellvit_pp_uni",
+      "name": "CellViT++ (UNI / SAM-H)",
+      "developer": "IKIM Essen (Hörst et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "cellvit_pp",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 40,
+      "hf_repo": null,
+      "link": "https://github.com/TIO-IKIM/CellViT-plus-plus",
+      "licence": "Apache-2.0 (code); CC-BY-NC-ND / NC-SA (UNI + PanNuke weights)",
+      "commercial_use": false,
+      "gated": true,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic",
+        "Inflammatory",
+        "Connective / Stromal",
+        "Benign Epithelial",
+        "Dead / Necrotic"
+      ],
+      "source": "GH+Paper",
+      "notes": "Couples foundation encoders (UNI, Virchow, SAM-H, HIPT) with a decoupled token-based cell classifier (`pip install cellvit`). Supports PanNuke 5-class pan-cancer nuclei phenotyping out of the box and few-shot adaptation to SegPath / Lizard / IF-derived immune subtypes.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/TIO-IKIM/CellViT-plus-plus",
+          "note": "Install `pip install cellvit` (or clone TIO-IKIM/CellViT-plus-plus) and accept MahmoodLab/UNI terms on Hugging Face; `cellvit` fetches its segmentation & linear/MLP classifier heads automatically.",
+          "gb": 2.55
+        }
+      ],
+      "requires_models": [
+        "uni_v1"
+      ],
+      "weights_gb": 2.55,
+      "runtime_weights_gb": 3.76,
+      "paper_label": "Comput. Methods Programs Biomed. 2026",
+      "paper_url": "https://doi.org/10.1016/j.cmpb.2025.109206",
+      "citation": "Hörst et al., CellViT++: Energy-efficient and adaptive cell segmentation and classification using foundation models, Comput. Methods Programs Biomed. (2026)",
+      "species": "human",
+      "species_note": null,
+      "arch": "Foundation ViT (UNI / SAM-H) + Token Cell Classifier",
+      "params": "632M + 303M"
+    },
+    {
+      "id": "cellvit_sam_h",
+      "name": "CellViT-SAM-H (PanNuke)",
+      "developer": "IKIM Essen (Hörst et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "cellvit_sam_h",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 40,
+      "hf_repo": null,
+      "link": "https://github.com/TIO-IKIM/CellViT",
+      "licence": "Apache-2.0 (code); CC-BY-NC-SA-4.0 (PanNuke weights)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic",
+        "Inflammatory",
+        "Connective / Stromal",
+        "Benign Epithelial",
+        "Dead / Necrotic"
+      ],
+      "source": "GH+Paper",
+      "notes": "High-accuracy standalone Vision Transformer (`CellViT-SAM-H-x40`) combining a ViT-Huge Segment Anything encoder with HoVer-style multi-task U-Net branches across 19 human cancer organs in PanNuke. Ungated download; exports QuPath GeoJSON.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/TIO-IKIM/CellViT",
+          "note": "Install `pip install cellvit` or download `CellViT-SAM-H-x40.pth` from the TIO-IKIM/CellViT release page.",
+          "gb": 2.56
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 2.56,
+      "runtime_weights_gb": 2.56,
+      "paper_label": "Med. Image Anal. 2024",
+      "paper_url": "https://doi.org/10.1016/j.media.2024.103143",
+      "citation": "Hörst et al., CellViT: Vision Transformers for precise cell segmentation and classification, Medical Image Analysis (2024)",
+      "species": "human",
+      "species_note": null,
+      "arch": "ViT-H (SAM) + Multi-Branch U-Net",
+      "params": "680M"
+    },
+    {
+      "id": "cellvit_256",
+      "name": "CellViT-256 (PanNuke)",
+      "developer": "IKIM Essen (Hörst et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "cellvit_256",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 40,
+      "hf_repo": null,
+      "link": "https://github.com/TIO-IKIM/CellViT",
+      "licence": "Apache-2.0 (code); CC-BY-NC-SA-4.0 (PanNuke weights)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic",
+        "Inflammatory",
+        "Connective / Stromal",
+        "Benign Epithelial",
+        "Dead / Necrotic"
+      ],
+      "source": "GH+Paper",
+      "notes": "Compact domain-pretrained pathology ViT-Base variant (`CellViT-256-x40` / `x20`) trained on 104M TCGA histology patches (HIPT ViT-256) and fine-tuned on PanNuke for 5-class pan-cancer nuclear instance segmentation.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/TIO-IKIM/CellViT",
+          "note": "Install `pip install cellvit` or download `CellViT-256-x40.pth` from TIO-IKIM/CellViT.",
+          "gb": 0.36
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.36,
+      "runtime_weights_gb": 0.36,
+      "paper_label": "Med. Image Anal. 2024",
+      "paper_url": "https://doi.org/10.1016/j.media.2024.103143",
+      "citation": "Hörst et al., CellViT: Vision Transformers for precise cell segmentation and classification, Medical Image Analysis (2024)",
+      "species": "human",
+      "species_note": null,
+      "arch": "ViT-B/16 (HIPT-256) + U-Net Decoder",
+      "params": "86M"
+    },
+    {
+      "id": "hover_next",
+      "name": "HoVer-NeXt (Lizard+ / PanNuke)",
+      "developer": "Univ. of Bern (Baumann et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "hover_next",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 20,
+      "hf_repo": null,
+      "link": "https://github.com/digitalpathologybern/hover_next_inference",
+      "licence": "GPL-3.0 (code); CC-BY-NC-SA-4.0 (Zenodo weights)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Epithelial / Tumour",
+        "Lymphocyte",
+        "Plasma cell",
+        "Neutrophil",
+        "Eosinophil",
+        "Connective / Fibroblast",
+        "Mitosis"
+      ],
+      "source": "GH+Zenodo+Paper",
+      "notes": "ConvNeXt-V2 evolution of HoVer-Net (~17× faster WSI throughput) with native GeoJSON export to QuPath. Ships checkpoints on Zenodo (10635618) for PanNuke (5 classes) and Lizard-Mitosis (7 granular immune/stromal/mitotic classes at 20x/40x).",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://doi.org/10.5281/zenodo.10635618",
+          "note": "Clone digitalpathologybern/hover_next_inference (set hover_next_repo in config.yaml); inference auto-fetches ConvNeXt-V2 checkpoints from Zenodo 10635618.",
+          "gb": 0.12
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.12,
+      "runtime_weights_gb": 0.12,
+      "paper_label": "MIDL 2024",
+      "paper_url": "https://openreview.net/forum?id=3vmB43oqIO",
+      "citation": "Baumann et al., HoVer-NeXt: A Fast Nuclei Segmentation and Classification Pipeline for Next Generation Histopathology, MIDL / PMLR (2024)",
+      "species": "human",
+      "species_note": null,
+      "arch": "ConvNeXt-V2 + Decoupled HoVer Heads",
+      "params": "29M"
+    },
+    {
+      "id": "nulite",
+      "name": "NuLite-H (FastViT PanNuke)",
+      "developer": "Univ. of Naples / CosmoIknosLab",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "nulite",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 40,
+      "hf_repo": null,
+      "link": "https://github.com/CosmoIknosLab/NuLite",
+      "licence": "Apache-2.0 (code); CC-BY-NC-SA-4.0 (PanNuke weights)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic",
+        "Inflammatory",
+        "Connective / Stromal",
+        "Benign Epithelial",
+        "Dead / Necrotic"
+      ],
+      "source": "GH+Paper",
+      "notes": "Ultra-lightweight FastViT hybrid U-Net (`NuLite-S/M/H`) matching CellViT panoptic quality on PanNuke and Lizard with up to 40× fewer parameters and 8–13× lower GPU latency; writes QuPath `.geojson` directly.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/CosmoIknosLab/NuLite",
+          "note": "Clone CosmoIknosLab/NuLite (set nulite_repo in config.yaml) and download NuLite-S/M/H PanNuke checkpoints from its GitHub release.",
+          "gb": 0.16
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.16,
+      "runtime_weights_gb": 0.16,
+      "paper_label": "Biomed. Signal Process. Control 2026",
+      "paper_url": "https://arxiv.org/abs/2408.01797",
+      "citation": "Tommasino et al., NuLite — Lightweight and Fast Model for Nuclei Instance Segmentation and Classification, Biomed. Signal Process. Control (2026)",
+      "species": "human",
+      "species_note": null,
+      "arch": "FastViT-MA36 U-Net",
+      "params": "38M"
+    },
+    {
+      "id": "hover_net",
+      "name": "HoVer-Net (TIAToolbox)",
+      "developer": "Univ. of Warwick (Graham & Pocock et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "tiatoolbox_hovernet",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 40,
+      "hf_repo": null,
+      "link": "https://github.com/TissueImageAnalytics/tiatoolbox",
+      "licence": "BSD-3-Clause / MIT (code); CC-BY-NC-SA-4.0 (PanNuke weights)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic",
+        "Inflammatory",
+        "Connective / Stromal",
+        "Benign Epithelial",
+        "Dead / Necrotic"
+      ],
+      "source": "GH+Paper",
+      "notes": "Canonical baseline predicting horizontal and vertical nuclear centroid distance maps to split densely clustered cancer cells via watershed. Packaged in `tiatoolbox` (`hovernet_fast-pannuke`, `hovernet_fast-monusac`, `hovernet_original-consep`).",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/TissueImageAnalytics/tiatoolbox",
+          "note": "Install `pip install tiatoolbox`; `NucleusInstanceSegmentor(pretrained_model='hovernet_fast-pannuke')` downloads weights automatically.",
+          "gb": 0.15
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.15,
+      "runtime_weights_gb": 0.15,
+      "paper_label": "Med. Image Anal. 2019",
+      "paper_url": "https://doi.org/10.1016/j.media.2019.101563",
+      "citation": "Graham et al., HoVer-Net: Simultaneous segmentation and classification of nuclei in multi-tissue histology images, Med. Image Anal. (2019); Pocock et al., TIAToolbox, Commun. Med. (2022)",
+      "species": "multi-species",
+      "species_note": "Trained on human PanNuke/MoNuSAC/CoNSeP; widely applied to murine GEMM oncology & preclinical H&E nuclear morphometry.",
+      "arch": "PreAct-ResNet-50 + HoVer Watershed",
+      "params": "34M"
+    },
+    {
+      "id": "stardist_conic",
+      "name": "StarDist H&E (CoNIC 6-Class)",
+      "developer": "EPFL / CoNIC Challenge (Weigert & Graham et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "stardist",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 20,
+      "hf_repo": null,
+      "link": "https://github.com/stardist/stardist",
+      "licence": "BSD-3-Clause (code & 2D_versatile_he); CC-BY-NC-SA-4.0 (CoNIC 6-class)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Epithelial / Neoplastic",
+        "Lymphocyte",
+        "Plasma cell",
+        "Neutrophil",
+        "Eosinophil",
+        "Connective / Stromal"
+      ],
+      "source": "GH+Paper",
+      "notes": "Star-convex polygon nuclear instance detector widely used in QuPath. Base `2D_versatile_he` segmentation weights are BSD-3-Clause commercial-permissive; CoNIC/Lizard multi-class checkpoints add 6-type colon/TME classification.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/stardist/stardist",
+          "note": "Install `pip install stardist` (or QuPath StarDist extension); `StarDist2D.from_pretrained('2D_versatile_he')` or CoNIC multi-class weights.",
+          "gb": 0.04
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.04,
+      "runtime_weights_gb": 0.04,
+      "paper_label": "WACV 2020 / Med. Image Anal. 2024",
+      "paper_url": "https://doi.org/10.1109/WACV45572.2020.9093435",
+      "citation": "Weigert et al., Star-convex Polyhedra for 3D Object Detection and Segmentation in Microscopy, IEEE WACV (2020); Graham et al., CoNIC Challenge, Med. Image Anal. (2024)",
+      "species": "multi-species",
+      "species_note": "Brightfield H&E star-convex nuclear detection across human oncology and rodent preclinical histology.",
+      "arch": "U-Net + Star-Convex Radial Polygons",
+      "params": "7M"
+    },
+    {
+      "id": "instanseg_he",
+      "name": "InstanSeg Brightfield H&E",
+      "developer": "Univ. of Edinburgh / QuPath Team (Goldsborough et al.)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "instanseg",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 20,
+      "hf_repo": null,
+      "link": "https://github.com/instanseg/instanseg",
+      "licence": "BSD-3-Clause",
+      "commercial_use": true,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Neoplastic / Large atypical",
+        "Lymphocyte / Small round",
+        "Stromal / Spindle",
+        "Granulocyte / Mitotic-like"
+      ],
+      "source": "GH+Paper",
+      "notes": "Commercial-permissive (BSD-3-Clause), TorchScript-serializable embedding instance segmenter (`brightfield_nuclei`) integrated into QuPath and LazySlide (`scverse`). Segments nuclei rapidly on CPU/GPU; runner pairs nuclear morphometry & haematoxylin optical density for lightweight phenotyping or exports GeoJSON for downstream FM/QuPath classifiers.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/instanseg/instanseg",
+          "note": "Install `pip install instanseg-torch`; `InstanSeg('brightfield_nuclei')` downloads the 11 MB TorchScript checkpoint automatically.",
+          "gb": 0.02
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.02,
+      "runtime_weights_gb": 0.02,
+      "paper_label": "arXiv:2408.15954",
+      "paper_url": "https://arxiv.org/abs/2408.15954",
+      "citation": "Goldsborough et al., InstanSeg: an embedding-based instance segmentation algorithm optimized for accurate, efficient and portable cell segmentation, arXiv:2408.15954 (2024)",
+      "species": "multi-species",
+      "species_note": "Species-agnostic brightfield H&E and multiplex fluorescence nuclear/whole-cell segmentation across human and animal tissues.",
+      "arch": "Channel-Invariant Embedding U-Net (TorchScript)",
+      "params": "2.8M"
+    },
+    {
+      "id": "cuca",
+      "name": "CUCA (Cross-Modal Fine-Grained TME)",
+      "developer": "Yan et al. (Cross-Modal Spatial Biology)",
+      "category": "cell",
+      "runner": "cell_pheno",
+      "cell_backend": "cuca",
+      "trident_name": null,
+      "embed_dim": null,
+      "patch_size": 256,
+      "mag": 20,
+      "hf_repo": null,
+      "link": "https://github.com/lyotvincent/CUCA",
+      "licence": "MIT / Academic (see GitHub)",
+      "commercial_use": false,
+      "gated": false,
+      "tasks": [
+        "cell_tiles",
+        "cell_wsi"
+      ],
+      "cell_classes": [
+        "Malignant epithelial",
+        "CD8+ T cell",
+        "CD4+ T cell",
+        "Treg",
+        "B cell",
+        "Plasma cell",
+        "Macrophage / TAM",
+        "Dendritic cell",
+        "Neutrophil",
+        "CAF / Fibroblast",
+        "Endothelial",
+        "Normal epithelial"
+      ],
+      "source": "GH+Paper",
+      "notes": "Cross-modal unified representation learning framework trained on paired H&E histology and single-cell spatial transcriptomics (Xenium / CosMx / Visium) to resolve fine-grained transcriptional immune & stromal subtypes beyond standard 5-class H&E morphology.",
+      "weights": [
+        {
+          "via": "external",
+          "url": "https://github.com/lyotvincent/CUCA",
+          "note": "Clone lyotvincent/CUCA (set cuca_repo in config.yaml) and place the cross-modal histology-to-cell-type checkpoint per its README.",
+          "gb": 0.42
+        }
+      ],
+      "requires_models": [],
+      "weights_gb": 0.42,
+      "runtime_weights_gb": 0.42,
+      "paper_label": "Bioinformatics 2025",
+      "paper_url": "https://doi.org/10.1093/bioinformatics/btaf201",
+      "citation": "Yan et al., Predicting fine-grained cell types from histology images through cross-modal learning in spatial transcriptomics (CUCA), Bioinformatics (2025)",
+      "species": "human",
+      "species_note": null,
+      "arch": "Cross-Modal Morphology–Transcriptome Aligner",
+      "params": "110M"
     }
   ],
   "hardware_rules": {
@@ -2751,6 +3216,33 @@
     "ram_factor": 2.0
   },
   "benchmarks": [
+    {
+      "id": "pannuke_conic",
+      "name": "PanNuke & Lizard / CoNIC",
+      "species": "Human pan-cancer",
+      "scope": "Canonical nuclear instance segmentation & cell-type classification suites: 189k nuclei across 19 cancer organs (PanNuke) and ~495k 6-class colon TME nuclei (Lizard / CoNIC)",
+      "paper_label": "ECDP 2019 / ICCV 2021",
+      "paper_url": "https://doi.org/10.1007/978-3-030-23937-4_2",
+      "data_url": "https://huggingface.co/datasets/RationAI/PanNuke"
+    },
+    {
+      "id": "segpath_puma",
+      "name": "SegPath & PUMA",
+      "species": "Human oncology",
+      "scope": "Immunofluorescence-restained 8-cell-type pan-cancer H&E benchmark (SegPath) and 10-class panoptic nuclei + tissue benchmark in primary/metastatic melanoma (PUMA, CC0)",
+      "paper_label": "Patterns 2023 / Zenodo 2025",
+      "paper_url": "https://doi.org/10.1016/j.patter.2023.100688",
+      "data_url": "https://doi.org/10.5281/zenodo.15050523"
+    },
+    {
+      "id": "pathocell",
+      "name": "PathoCell",
+      "species": "Human pan-cancer",
+      "scope": "Foundation-model cell phenotyping benchmark evaluating fine-grained classification across 14 H&E cancer and immune cell types",
+      "paper_label": "Hugging Face 2025",
+      "paper_url": "https://huggingface.co/datasets/Kainmueller-Lab/PathoCell",
+      "data_url": "https://huggingface.co/datasets/Kainmueller-Lab/PathoCell"
+    },
     {
       "id": "viper",
       "name": "VIPER",
@@ -2807,6 +3299,30 @@
     }
   ],
   "literature_references": [
+    {
+      "name": "H&Enium",
+      "developer": "Glettig et al.",
+      "scope": "Contrastive single-cell alignment framework linking routine H&E cell morphology with 10x Xenium spatial transcriptomics for fine-grained cell-type prediction",
+      "status": "Open framework & HF dataset",
+      "paper_label": "bioRxiv 2025",
+      "paper_url": "https://doi.org/10.1101/2025.07.22.665986"
+    },
+    {
+      "name": "LazySlide & SpatialData",
+      "developer": "Rendeiro Lab & scverse",
+      "scope": "Open-source Python WSI framework integrating InstanSeg, NuLite, and CellViT single-cell segmentation with foundation-model phenotyping in SpatialData / AnnData",
+      "status": "Open-source scverse toolkit",
+      "paper_label": "GitHub / PyPI",
+      "paper_url": "https://github.com/rendeirolab/lazyslide"
+    },
+    {
+      "name": "TIAToolbox & QuPath",
+      "developer": "Warwick TIA Centre & QuPath Team",
+      "scope": "End-to-end open-source Python (TIAToolbox) and desktop (QuPath) platforms hosting HoVer-Net, StarDist, InstanSeg, and interactive WSI cell classifiers",
+      "status": "Open-source WSI suites",
+      "paper_label": "Commun. Med. 2022",
+      "paper_url": "https://doi.org/10.1038/s43856-022-00186-5"
+    },
     {
       "name": "TOX-FM",
       "developer": "Deciphex / Preclinical Consortium",
@@ -4426,6 +4942,216 @@
         "hex_nolan48",
         "gigatime"
       ]
+    },
+    {
+      "id": "pannuke_pancancer",
+      "name": "PanNuke Pan-Cancer Nuclei Segmentation & 5-Class Benchmark",
+      "developer": "Univ. of Warwick TIA Centre & RationAI (Gamper, Graham & Rajpoot)",
+      "cancer_scope": "pan_cancer",
+      "cancer_site": "pan_cancer",
+      "tumor_types": "19 Solid Cancer & Organ Types (Brain/Head-Neck, Lung, Breast, Prostate, Colon, Kidney, Skin, Liver, Ovary, Pancreas, Thyroid)",
+      "modality_group": "unmatched_he",
+      "regime": "unmatched",
+      "modalities": [
+        "H&E Patches (7,901 @ 40x)",
+        "189,744 Instance Nuclei Masks",
+        "5 Cancer Cell Classes"
+      ],
+      "pairing": "Semi-automatically generated & pathologist-verified nuclear instance polygons and 5-type cell labels on H&E",
+      "source_hub": "huggingface",
+      "hubs": [
+        "huggingface",
+        "zenodo"
+      ],
+      "source_label": "Hugging Face",
+      "species": "human",
+      "organs": "Pan-Cancer (19 human tissue types including Breast, Colon, Lung, Prostate, Kidney, Bile-duct, Head & Neck, Skin)",
+      "scale": "7,901 H&E tiles (256×256) · 189,744 classified nuclei (Neoplastic, Inflammatory, Connective, Benign Epithelial, Dead)",
+      "licence": "CC-BY-NC-SA-4.0",
+      "commercial_use": false,
+      "gated": false,
+      "data_url": "https://huggingface.co/datasets/RationAI/PanNuke",
+      "paper_label": "ECDP 2019 / arXiv 2020",
+      "paper_url": "https://doi.org/10.1007/978-3-030-23937-4_2",
+      "citation": "Gamper, Koohbanani, Benes, Graham et al., PanNuke: An Open Pan-Cancer Histology Dataset for Nuclei Instance Segmentation and Classification, ECDP / LNCS (2019)",
+      "description": "Primary pan-cancer training and benchmark corpus powering CellViT, CellViT++, HoVer-Net, HoVer-NeXt, and NuLite across 5 canonical tumour microenvironment cell phenotypes.",
+      "cli": "from datasets import load_dataset\nds = load_dataset(\"RationAI/PanNuke\")",
+      "compatible_models": [
+        "cellvit_pp_uni",
+        "cellvit_sam_h",
+        "cellvit_256",
+        "hover_next",
+        "nulite",
+        "hover_net",
+        "instanseg_he"
+      ]
+    },
+    {
+      "id": "segpath_mif_he",
+      "name": "SegPath Pan-Cancer IF-Restained 8-Cell-Type H&E Atlas",
+      "developer": "University of Tokyo (Komura & Ishikawa Lab)",
+      "cancer_scope": "pan_cancer",
+      "cancer_site": "pan_cancer",
+      "tumor_types": "Multi-Organ Human Solid & Haematolymphoid Cancers (>18 Organ Sites incl. Lung, Breast, GI, Brain/CNS, Prostate)",
+      "modality_group": "matched_he_if",
+      "regime": "matched",
+      "modalities": [
+        "Same-Section H&E Patches (158,687)",
+        "Restained Lineage IF Masks",
+        "8 Verified TME Cell Types"
+      ],
+      "pairing": "Exact same-section H&E restained with lineage-specific immunofluorescence antibodies to eliminate inter-observer label noise",
+      "source_hub": "zenodo",
+      "hubs": [
+        "zenodo"
+      ],
+      "source_label": "Zenodo",
+      "species": "human",
+      "organs": "Pan-Cancer (>1,500 patient tumour sections across >18 organs)",
+      "scale": "158,687 H&E patches (984×984 px @ 40x) · 8 antibody-verified cell types (Pan-CK, αSMA, ERG, CD3/CD20, CD79a/CD138, MNDA/MPO, CD235a, Leukocyte)",
+      "licence": "CC-BY-NC-SA-4.0",
+      "commercial_use": false,
+      "gated": false,
+      "data_url": "https://dakomura.github.io/SegPath/",
+      "paper_label": "Patterns 2023",
+      "paper_url": "https://doi.org/10.1016/j.patter.2023.100688",
+      "citation": "Komura et al., Restaining-based annotation for cancer histology segmentation to overcome annotation-related limitations among pathologists (SegPath), Patterns (2023)",
+      "description": "Large-scale antibody-restained H&E benchmark providing molecular ground truth for epithelial/cancer cells, smooth muscle/myofibroblasts, endothelial cells, T/B lymphocytes, plasma cells, myeloid leukocytes, and erythrocytes — directly used by CellViT++.",
+      "cli": "pip install zenodo_get\n# Download per-antibody SegPath Zenodo archives listed at https://dakomura.github.io/SegPath/",
+      "compatible_models": [
+        "cellvit_pp_uni",
+        "cellvit_sam_h",
+        "gigatime",
+        "hex_nolan48",
+        "hibou_l",
+        "uni_v2"
+      ]
+    },
+    {
+      "id": "henium_xenium_he",
+      "name": "H&Enium Registered Single-Cell H&E + 10x Xenium Oncology Benchmark",
+      "developer": "Glettig et al. (Contrastive Spatial Morphology–Omics)",
+      "cancer_scope": "pan_cancer",
+      "cancer_site": "pan_cancer",
+      "tumor_types": "Multi-Organ Solid Carcinomas (Breast IDC/ILC, Lung NSCLC, Colon, Pancreas, Ovary, Prostate, Skin)",
+      "modality_group": "matched_he_spatial",
+      "regime": "matched",
+      "modalities": [
+        "Single-Cell Registered H&E Crops",
+        "10x Xenium Subcellular Transcripts",
+        "Transcriptional Cell-Type Labels"
+      ],
+      "pairing": "Co-registered post-Xenium H&E whole slides linked cell-by-cell to Xenium nuclear/cell boundaries and molecular cell phenotypes",
+      "source_hub": "huggingface",
+      "hubs": [
+        "huggingface"
+      ],
+      "source_label": "Hugging Face",
+      "species": "human",
+      "organs": "Pan-Cancer (Breast, Lung, Colon, Prostate, Pancreas, Ovarian & Melanoma Xenium sections)",
+      "scale": "Millions of spatially co-registered single cells with paired H&E morphology and Xenium transcriptomic cell types",
+      "licence": "CC-BY-4.0 / Academic",
+      "commercial_use": false,
+      "gated": false,
+      "data_url": "https://huggingface.co/mglettig",
+      "paper_label": "bioRxiv 2025",
+      "paper_url": "https://doi.org/10.1101/2025.07.22.665986",
+      "citation": "Glettig et al., H&Enium, Applying Foundation Models to Computational Pathology and Spatial Transcriptomics to Learn an Aligned Latent Space, bioRxiv (2025)",
+      "description": "Bridges single-cell H&E nuclear/cytoplasmic morphology with 10x Xenium molecular cell-type ground truth to train and benchmark fine-grained immune and stromal cell-type classifiers (CUCA, CellViT++, UNI2-h, CONCH).",
+      "cli": "# Explore H&Enium registered single-cell H&E + Xenium benchmarks on Hugging Face:\nhf download mglettig/HEnium --repo-type dataset",
+      "compatible_models": [
+        "cuca",
+        "cellvit_pp_uni",
+        "instanseg_he",
+        "uni_v2",
+        "conch_v1",
+        "loki",
+        "stpath"
+      ]
+    },
+    {
+      "id": "puma_melanoma",
+      "name": "PUMA Melanoma Panoptic 10-Class Nuclei & Tissue Benchmark",
+      "developer": "UMC Utrecht / Radboudumc (Schuiveling et al.)",
+      "cancer_scope": "organ_specific",
+      "cancer_site": "other_cancer",
+      "tumor_types": "Primary Cutaneous & Metastatic Melanoma",
+      "modality_group": "unmatched_he",
+      "regime": "unmatched",
+      "modalities": [
+        "H&E ROIs (1024×1024 @ 40x)",
+        "10-Class Nuclei Instances",
+        "6-Class Tissue Semantic Masks"
+      ],
+      "pairing": "Joint panoptic annotation of 10 cell types (incl. tumour, TILs, plasma cells, histiocytes, melanophages, endothelium, mitosis, apoptosis) and 6 tissue compartments",
+      "source_hub": "zenodo",
+      "hubs": [
+        "zenodo",
+        "huggingface"
+      ],
+      "source_label": "Zenodo + Hugging Face",
+      "species": "human",
+      "organs": "Skin & Metastatic Sites — Primary and metastatic human melanoma",
+      "scale": "310 H&E ROIs (1024×1024 px) · >197,000 annotated nuclei across 10 granular melanoma TME cell classes",
+      "licence": "CC0-1.0",
+      "commercial_use": true,
+      "gated": false,
+      "data_url": "https://doi.org/10.5281/zenodo.15050523",
+      "paper_label": "GigaScience / Zenodo 2025",
+      "paper_url": "https://doi.org/10.5281/zenodo.15050523",
+      "citation": "Schuiveling et al., Melanoma Histopathology Dataset with Tissue and Nuclei Annotations (PUMA), Zenodo 15050523 (2025)",
+      "description": "Public-domain (CC0) oncology cell-phenotyping dataset resolving challenging melanoma mimics — separating melanoma cells from melanophages, histiocytes, tumour-infiltrating lymphocytes (TILs), plasma cells, vascular endothelium, and mitotic figures.",
+      "cli": "pip install zenodo_get datasets\nzenodo_get 10.5281/zenodo.15050523\n# Or load Parquet mirror: load_dataset(\"csmp-hub/puma\")",
+      "compatible_models": [
+        "cellvit_pp_uni",
+        "cellvit_sam_h",
+        "hover_next",
+        "nulite",
+        "instanseg_he",
+        "hibou_l",
+        "hoptimus0"
+      ]
+    },
+    {
+      "id": "lizard_conic_crc",
+      "name": "Lizard & CoNIC Colorectal Cancer 6-Class Nuclei Benchmark",
+      "developer": "Univ. of Warwick TIA Centre (Graham & Rajpoot et al.)",
+      "cancer_scope": "organ_specific",
+      "cancer_site": "other_cancer",
+      "tumor_types": "Colorectal Adenocarcinoma (CRC), Adenoma & Inflammatory Colon",
+      "modality_group": "unmatched_he",
+      "regime": "unmatched",
+      "modalities": [
+        "Multi-Cohort Colon H&E",
+        "~495,000 Instance Nuclei",
+        "6 Immune & Epithelial Cell Types"
+      ],
+      "pairing": "Pathologist-verified multi-centre colonic H&E nuclear instance segmentation and 6-type immune/stromal phenotyping",
+      "source_hub": "zenodo",
+      "hubs": [
+        "zenodo",
+        "huggingface"
+      ],
+      "source_label": "Zenodo / CoNIC",
+      "species": "human",
+      "organs": "Colon & Rectum — Colorectal carcinoma and adjacent colonic mucosa across 6 data sources (TCGA, GlaS, CoNSeP, CRAG, DigestPath, PanNuke)",
+      "scale": "~495,179 labelled nuclei · 6 classes (Epithelial, Lymphocyte, Plasma cell, Neutrophil, Eosinophil, Connective)",
+      "licence": "CC-BY-NC-SA-4.0",
+      "commercial_use": false,
+      "gated": false,
+      "data_url": "https://doi.org/10.5281/zenodo.10635618",
+      "paper_label": "ICCV 2021 / Med. Image Anal. 2024",
+      "paper_url": "https://arxiv.org/abs/2108.11195",
+      "citation": "Graham et al., Lizard: A Large-Scale Dataset for Colonic Nuclear Instance Segmentation and Classification, IEEE/CVF ICCV (2021); Graham et al., CoNIC Challenge, Med. Image Anal. (2024)",
+      "description": "Largest multi-centre colorectal TME nuclear classification benchmark separating granulocyte subsets (neutrophils vs eosinophils), lymphocytes, plasma cells, connective fibroblasts, and neoplastic/benign epithelium (extended with mitoses in HoVer-NeXt).",
+      "cli": "# Pretrained Lizard+/CoNIC checkpoints & splits on Zenodo:\npip install zenodo_get && zenodo_get 10.5281/zenodo.10635618",
+      "compatible_models": [
+        "hover_next",
+        "stardist_conic",
+        "hover_net",
+        "cellvit_pp_uni",
+        "nulite"
+      ]
     }
   ],
   "dataset_cancer_sites": {
@@ -4465,11 +5191,11 @@
       "blurb": "Multi-organ oncology cohorts spanning solid and hematolymphoid malignancies (including brain, lung, breast, and prostate)."
     },
     "other_cancer": {
-      "label": "Other Solid Cancers (CRC / HNSCC)",
+      "label": "Other Solid Cancers (CRC / Melanoma / HNSCC)",
       "short": "Other Solid",
       "scope": "organ_specific",
       "priority": false,
-      "blurb": "Reference colorectal and head-and-neck cancer multiplex immunofluorescence / CODEX virtual-staining benchmarks."
+      "blurb": "Reference colorectal, melanoma, and head-and-neck cancer cell-phenotyping (PUMA, Lizard/CoNIC) and multiplex IF / CODEX benchmarks."
     }
   }
 }

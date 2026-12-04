@@ -34,6 +34,9 @@ class Settings:
     stpath_weights: Optional[Path] = None    # stfm.pth (downloaded from HF tlhuang/STPath if unset)
     tisam_repo: Optional[Path] = None        # git clone https://github.com/Kiemen-Lab/tisam (MegaMouse mouse segmentation)
     deepspotm_repo: Optional[Path] = None    # git clone https://github.com/ratschlab/DeepSpotM (mouse spatial transcriptomics)
+    hover_next_repo: Optional[Path] = None   # git clone https://github.com/digitalpathologybern/hover_next_inference
+    nulite_repo: Optional[Path] = None       # git clone https://github.com/CosmoIknosLab/NuLite
+    cuca_repo: Optional[Path] = None         # git clone https://github.com/lyotvincent/CUCA
     vllm_url: Optional[str] = None           # optional OpenAI-compatible vLLM URL for TissueDecision-9B (else local transformers)
     # Guided setup: lets the portal's wizard install packages and edit this config — loopback requests only.
     # The installer turns it on; the wizard's last step (or you) turns it off.
@@ -104,7 +107,7 @@ def load_settings() -> Settings:
         elif k == "origins":
             v = [v] if isinstance(v, str) else list(v)
         elif k in ("work_dir", "gigatime_repo", "hex_repo", "musk_path", "hex_checkpoint", "stpath_repo", "stpath_weights",
-                   "tisam_repo", "deepspotm_repo"):
+                   "tisam_repo", "deepspotm_repo", "hover_next_repo", "nulite_repo", "cuca_repo"):
             v = _p(v)
         setattr(s, k, v)
     s.work_dir.mkdir(parents=True, exist_ok=True)
