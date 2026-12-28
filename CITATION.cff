@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+title: "Histology FM Portal: Open-Weight Clinical and Preclinical Histology Foundation Models Portal and Local GPU Runner"
+message: "If you use Histology FM Portal in your computational pathology research or benchmarking, please cite this software."
+type: software
+authors:
+  - family-names: "Ghimire"
+    given-names: "Prajwal"
+    orcid: "https://orcid.org/0000-0003-2884-956X"
+    affiliation: "The Francis Crick Institute; King's College London (KCL-BMEIS); King's College Hospital, London; NAAMII Nepal"
+version: "1.0.0"
+date-released: "2026-12-10"
+license: MIT
+repository-code: "https://github.com/prazg/Histology_FM_Portal"
+url: "https://prazg.github.io/Histology_FM_Portal/"
+keywords:
+  - computational-pathology
+  - digital-pathology
+  - foundation-models
+  - histopathology
+  - spatial-transcriptomics
+  - vision-language-models
+  - trident
+abstract: >-
+  Histology FM Portal provides a browser frontend and local FastAPI GPU runner
+  for open-weight clinical and preclinical histology foundation and
+  cell-phenotyping models, supporting patch and slide embeddings, zero-shot
+  vision-language analysis, virtual multiplex, nuclei segmentation, spatial
+  transcriptomics, and curated open oncology datasets.
